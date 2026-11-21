@@ -15,6 +15,7 @@ import { studioPublicBookingRoute } from "./studioPublicBooking";
 
 const publicPages = new Set([
   "/pricing",
+  "/online-terminbuchung-kosmetikstudio",
   "/terms",
   "/privacy",
   "/refund",
@@ -33,6 +34,7 @@ const publicAssets = new Set([
   "/llms.txt",
   "/sitemap.xml",
   "/fixmit/logo-white-background.png",
+  "/fixmit/seo/studio-service-example.png",
   "/api/logo",
   "/emails/checkCircle@2x.png",
   "/emails/xCircle@2x.png",

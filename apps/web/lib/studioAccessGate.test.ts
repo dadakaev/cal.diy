@@ -33,6 +33,7 @@ beforeEach(() => {
 describe("studio access boundary", () => {
   it.each([
     "/pricing",
+    "/online-terminbuchung-kosmetikstudio",
     "/terms",
     "/privacy",
     "/refund",
@@ -42,6 +43,7 @@ describe("studio access boundary", () => {
     "/llms.txt",
     "/sitemap.xml",
     "/fixmit/logo-white-background.png",
+    "/fixmit/seo/studio-service-example.png",
   ])("serves crawl resources %s without exposing writes", async (path) => {
     expect(await studioAccessGate(new NextRequest(`https://test.local${path}`))).toBeNull();
     expect(
