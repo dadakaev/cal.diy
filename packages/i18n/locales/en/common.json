@@ -5314,5 +5314,8 @@
   "pro_public_trial": "1 month of Pro free to get started",
   "pro_public_contact": "Ask about Pro",
   "pro_public_rollout": "The new plans are coming soon. Existing free access stays unchanged until launch. Automatic online checkout is not enabled yet.",
-  "home_app_store_download": "Download on the App Store"
+  "home_app_store_download": "Download on the App Store",
+  "home_beauty_use_case": "For beauty studios",
+  "home_beauty_heading": "Online booking for beauty studios",
+  "home_beauty_description": "See how to set up treatments, available hours and your booking page with Fixmit."
 }

@@ -4960,5 +4960,8 @@
   "pro_public_trial": "1 mois de Pro offert pour commencer",
   "pro_public_contact": "Se renseigner sur Pro",
   "pro_public_rollout": "Les nouvelles formules sont prévues. L’accès gratuit actuel reste inchangé jusqu’au lancement. Le paiement automatique en ligne n’est pas encore activé.",
-  "home_app_store_download": "Télécharger dans l’App Store"
+  "home_app_store_download": "Télécharger dans l’App Store",
+  "home_beauty_use_case": "Pour les instituts de beauté",
+  "home_beauty_heading": "Réservation en ligne pour instituts de beauté",
+  "home_beauty_description": "Découvrez comment configurer vos soins, horaires et page de réservation avec Fixmit."
 }

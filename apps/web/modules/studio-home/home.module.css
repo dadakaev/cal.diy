@@ -30,3 +30,5 @@
 .footerAppDownload { display: inline-flex; border-radius: 6px; }
 .footerAppDownload img { display: block; height: 40px; width: auto; max-width: 100%; }
 .heroAppDownload:focus-visible, .footerAppDownload:focus-visible { outline: 3px solid #47846a; outline-offset: 4px; }
+
+.beautyLink{max-width:1140px;margin:40px auto;padding:36px 28px;background:#eaf4e6;border-radius:16px}.beautyLink h2{font-size:28px}.beautyLink p{margin:12px 0 18px;color:#51655e}.beautyLink a{display:inline-flex;min-height:44px;align-items:center;font-weight:700;text-decoration:underline!important}@media(max-width:700px){.beautyLink{margin:30px 24px}}

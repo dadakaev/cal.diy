@@ -37,6 +37,7 @@ export default function StudioHome({
           <a href="#features">{t("home_nav_features")}</a>
           <a href="#how">{t("home_nav_how")}</a>
           <a href={`/pricing?lang=${language}`}>{t("public_pricing_title")}</a>
+          <a href={`/online-terminbuchung-kosmetikstudio?lang=${language}`}>{t("home_beauty_use_case")}</a>
         </nav>
         <div className={styles.headerActions}>
           <LanguageMenu language={language} label={t("home_language")} />
@@ -184,6 +185,11 @@ export default function StudioHome({
           </ul>
         </section>
         <ProPricing t={t} language={language} upcoming={process.env.FIXMIT_BILLING_ENABLED !== "true"} link />
+        <section className={styles.beautyLink}>
+          <h2>{t("home_beauty_heading")}</h2>
+          <p>{t("home_beauty_description")}</p>
+          <a href={`/online-terminbuchung-kosmetikstudio?lang=${language}`}>{t("home_beauty_use_case")}</a>
+        </section>
         <section className={styles.faq} id="faq">
           <h2>{t("home_faq_title")}</h2>
           <div>
