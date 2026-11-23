@@ -148,6 +148,7 @@ export type BookerLayoutSettings = z.infer<typeof bookerLayouts>;
 export const RequiresConfirmationThresholdUnits: z.ZodType<UnitTypeLongPlural> = z.enum(["hours", "minutes"]);
 
 const _eventTypeMetaDataSchemaWithoutApps = z.object({
+  studioDraft: z.boolean().optional(),
   serviceDisplayPrice: serviceDisplayPriceSchema.optional(),
   serviceCategoryId: z.string().uuid().nullable().optional(),
   smartContractAddress: z.string().optional(),
@@ -391,6 +392,14 @@ export function readStudioAddress(metadata: unknown): string {
 
 export const userMetadata = z
   .object({
+    studioSetup: z
+      .object({
+        required: z.boolean(),
+        hoursReviewed: z.boolean(),
+        hoursRevision: z.string().optional(),
+        published: z.boolean(),
+      })
+      .optional(),
     bookingPageLanguage: publicBookingLanguageSchema.optional(),
     defaultInPersonAddress: studioAddressSchema.optional(),
     serviceCatalog: serviceCatalogSchema.optional(),
