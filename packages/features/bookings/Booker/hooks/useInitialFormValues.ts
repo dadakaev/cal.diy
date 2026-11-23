@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
-import type { z } from "zod";
-
 import { useBookerStore } from "@calcom/features/bookings/Booker/store";
 import type getBookingResponsesSchema from "@calcom/features/bookings/lib/getBookingResponsesSchema";
 import { getBookingResponsesPartialSchema } from "@calcom/features/bookings/lib/getBookingResponsesSchema";
 import type { BookerEvent } from "@calcom/features/bookings/types";
+import { parseStudioBookingPrefill, STUDIO_PREFILL_KEY } from "@calcom/lib/studioBookingPrefill";
+import { useEffect, useRef, useState } from "react";
+import type { z } from "zod";
 
 export type useInitialFormValuesReturnType = ReturnType<typeof useInitialFormValues>;
 
@@ -64,6 +64,7 @@ export function useInitialFormValues({
   prefillFormParams,
   clientId,
 }: UseInitialFormValuesProps) {
+  const studioPrefill = useRef<ReturnType<typeof parseStudioBookingPrefill> | undefined>(undefined);
   const stableHashExtraOptions = getStableHash(extraOptions);
 
   const [initialValuesState, setInitialValuesState] = useState<{
@@ -113,7 +114,21 @@ export function useInitialFormValues({
             guests: prefillFormParams.guests,
           };
 
-      const parsedQuery = await querySchema.parseAsync(urlParamsToUse);
+      if (hasSession && !isRescheduling && !isAutofillDisabledByOrg && studioPrefill.current === undefined) {
+        try {
+          studioPrefill.current = parseStudioBookingPrefill(
+            sessionStorage.getItem(STUDIO_PREFILL_KEY),
+            window.location.pathname,
+            username
+          );
+          sessionStorage.removeItem(STUDIO_PREFILL_KEY);
+        } catch {
+          studioPrefill.current = null;
+        }
+      }
+      const studioValues =
+        hasSession && !isRescheduling && !isAutofillDisabledByOrg ? studioPrefill.current : null;
+      const parsedQuery = await querySchema.parseAsync({ ...urlParamsToUse, ...studioValues });
 
       const defaultUserValues = (() => {
         const rescheduledEmail =
@@ -194,6 +209,7 @@ export function useInitialFormValues({
       });
     })();
   }, [
+    hasSession,
     eventType?.bookingFields,
     formValues,
     isRescheduling,

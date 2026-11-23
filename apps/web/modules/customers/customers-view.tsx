@@ -4,6 +4,7 @@ import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { Button } from "@calcom/ui/components/button";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { CustomerAppointment } from "./CustomerAppointment";
 import type { Customer } from "./customer-directory";
 
 const PAGE_SIZE = 20;
@@ -78,6 +79,7 @@ export default function CustomersView({ customers }: { customers: Customer[] }) 
               {t("close")}
             </Button>
           </div>
+          <CustomerAppointment key={selected.email} customer={selected} />
           <h3 className="text-emphasis mt-6 font-medium">{t("customer_history")}</h3>
           <p className="text-subtle mb-3 text-sm">{t("customer_history_description")}</p>
           <ul className="divide-subtle divide-y">

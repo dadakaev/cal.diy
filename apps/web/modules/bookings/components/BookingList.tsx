@@ -1,14 +1,12 @@
 "use client";
 
-import type { Table as ReactTable } from "@tanstack/react-table";
-
-import { DataTableWrapper } from "~/data-table/components";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
+import { Button } from "@calcom/ui/components/button";
 import { EmptyScreen } from "@calcom/ui/components/empty-screen";
-
 import SkeletonLoader from "@components/booking/SkeletonLoader";
-
-import type { RowData, BookingListingStatus } from "../types";
+import type { Table as ReactTable } from "@tanstack/react-table";
+import { DataTableWrapper } from "~/data-table/components";
+import type { BookingListingStatus, RowData } from "../types";
 
 const descriptionByStatus: Record<BookingListingStatus, string> = {
   upcoming: "upcoming_bookings",
@@ -53,6 +51,19 @@ export function BookingList({
       EmptyView={
         <div className="flex items-center justify-center pt-2 xl:pt-0">
           <EmptyScreen
+            buttonRaw={
+              status === "upcoming" ? (
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Button href="/studio">{t("ux_setup_home")}</Button>
+                  <Button color="secondary" href="/studio/page">
+                    {t("ux_my_page")}
+                  </Button>
+                  <Button color="secondary" href="/availability">
+                    {t("availability")}
+                  </Button>
+                </div>
+              ) : undefined
+            }
             Icon="calendar"
             headline={t("no_status_bookings_yet", { status: t(status).toLowerCase() })}
             description={t("no_status_bookings_yet_description", {
