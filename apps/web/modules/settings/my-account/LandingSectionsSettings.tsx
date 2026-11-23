@@ -3,6 +3,8 @@
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { type LandingPage, type LandingSection, socialPlatforms } from "@calcom/prisma/landingPage";
 import { Button } from "@calcom/ui/components/button";
+import { useState } from "react";
+import { readLandingImage } from "./readLandingImage";
 
 const socialLabels = {
   instagram: "Instagram",
@@ -17,11 +19,26 @@ const inputClass = "border-default bg-default text-default mt-1 w-full rounded-m
 export function LandingSectionsSettings({
   page,
   change,
+  onUploading,
 }: {
   page: LandingPage;
+  onUploading: (busy: boolean) => void;
   change: (patch: Partial<LandingPage>) => void;
 }) {
   const { t } = useLocale();
+  const [imageError, setImageError] = useState<string | null>(null);
+  async function upload(id: string, file?: File) {
+    if (!file) return;
+    onUploading(true);
+    setImageError(null);
+    try {
+      update(id, { image: await readLandingImage(file) });
+    } catch {
+      setImageError(id);
+    } finally {
+      onUploading(false);
+    }
+  }
   const update = (id: string, patch: Partial<LandingSection>) =>
     change({
       sections: page.sections.map((section) => (section.id === id ? { ...section, ...patch } : section)),
@@ -93,14 +110,40 @@ export function LandingSectionsSettings({
           <label className="block text-sm">
             {t("landing_section_image")}
             <input
+              type="file"
+              className={inputClass}
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                void upload(section.id, e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {section.image && (
+            <div className="space-y-2">
+              <img src={section.image} alt="" className="max-h-48 rounded-lg object-contain" />
+              <Button type="button" color="secondary" onClick={() => update(section.id, { image: "" })}>
+                {t("landing_image_remove")}
+              </Button>
+            </div>
+          )}
+          {imageError === section.id && (
+            <p role="alert" className="text-error text-sm">
+              {t("landing_image_error")}
+            </p>
+          )}
+          <details>
+            <summary className="cursor-pointer text-sm">{t("ux_image_url")}</summary>
+            <input
+              aria-label={t("ux_image_url")}
               type="url"
               className={inputClass}
               placeholder="https://"
               maxLength={2000}
-              value={section.image}
+              value={section.image.startsWith("data:") || section.image.startsWith("/") ? "" : section.image}
               onChange={(e) => update(section.id, { image: e.target.value })}
             />
-          </label>
+          </details>
           {section.type === "link" && (
             <label className="block text-sm">
               {t("landing_link_url")}

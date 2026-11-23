@@ -11,6 +11,7 @@ import { getPublicPagePalette } from "@lib/publicPagePalette";
 import { revalidateSettingsAppearance } from "app/(use-page-wrapper)/settings/(settings-layout)/my-account/appearance/actions";
 import { type CSSProperties, useState } from "react";
 import { LandingSectionsSettings } from "./LandingSectionsSettings";
+import { readLandingImage } from "./readLandingImage";
 
 const inputClass = "border-default bg-default text-default mt-1 w-full rounded-md border px-3 py-2 text-sm";
 export function LandingPageSettings({
@@ -49,18 +50,9 @@ export function LandingPageSettings({
   const upload = async (file?: File) => {
     if (!file) return;
     setImageError(false);
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2000000) {
-      setImageError(true);
-      return;
-    }
     setUploading(true);
     try {
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => (typeof reader.result === "string" ? resolve(reader.result) : reject());
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+      const data = await readLandingImage(file);
       change({ coverImage: data });
     } catch {
       setImageError(true);
@@ -212,7 +204,7 @@ export function LandingPageSettings({
                 {t("landing_link_add")}
               </Button>
             </div>
-            <LandingSectionsSettings page={page} change={change} />
+            <LandingSectionsSettings page={page} change={change} onUploading={setUploading} />
             <details className="border-subtle rounded-xl border p-4" open>
               <summary className="cursor-pointer text-sm font-medium">{t("landing_preview")}</summary>
               <div
@@ -251,9 +243,17 @@ export function LandingPageSettings({
             {t("landing_invalid")}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="bg-default sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t py-4">
+          <p className="mr-auto text-sm" role="status">
+            {t(dirty ? "ux_unsaved" : "ux_saved")}
+          </p>
           {user.username && (
-            <Button color="secondary" href={`/${user.username}`} target="_blank" rel="noopener noreferrer" className="mr-auto">
+            <Button
+              color="secondary"
+              href={`/${user.username}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mr-auto">
               {t("landing_open")}
             </Button>
           )}
@@ -274,7 +274,7 @@ export function LandingPageSettings({
             onClick={() => {
               if (parsed.success) mutation.mutate({ metadata: { landingPage: parsed.data } });
             }}>
-            {t("save")}
+            {t("ux_publish_changes")}
           </Button>
         </div>
       </fieldset>
