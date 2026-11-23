@@ -165,3 +165,9 @@
     min-height: 0;
   }
 }
+
+.current {margin:0 auto 24px;padding:24px;border:1px solid #cbd8d1;border-radius:18px;background:#f1f7f3;max-width:760px;display:grid;gap:14px;}
+.current h2{font-size:24px;font-weight:700;}
+.current a{justify-self:start;}
+
+.planDisclosure{cursor:pointer;padding:12px 0;margin-bottom:16px;font-weight:600;}

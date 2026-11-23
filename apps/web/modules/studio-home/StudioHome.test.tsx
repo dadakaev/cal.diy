@@ -1,10 +1,10 @@
 import de from "@calcom/i18n/locales/de/common.json";
 import en from "@calcom/i18n/locales/en/common.json";
 import es from "@calcom/i18n/locales/es/common.json";
-import itLocale from "@calcom/i18n/locales/it/common.json";
 import fr from "@calcom/i18n/locales/fr/common.json";
+import itLocale from "@calcom/i18n/locales/it/common.json";
 import ru from "@calcom/i18n/locales/ru/common.json";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
 import { afterEach, describe, expect, it } from "vitest";
 import sitemap from "../../app/sitemap";
@@ -17,9 +17,12 @@ describe("public studio homepage", () => {
     expect(homeLanguage("xx")).toBe("de");
     expect(homeLanguage(undefined)).toBe("de");
     const entries = sitemap();
-    expect(entries).toHaveLength(11);
+    expect(entries).toHaveLength(17);
     const publicUrls = new Set([
       ...["de", "en", "ru", "fr", "it", "es"].map((language) => `https://fixmit.com/?lang=${language}`),
+      ...["de", "en", "ru", "fr", "it", "es"].map(
+        (language) => `https://fixmit.com/online-terminbuchung-kosmetikstudio?lang=${language}`
+      ),
       ...["pricing", "terms", "privacy", "refund", "imprint"].map((page) => `https://fixmit.com/${page}`),
     ]);
     for (const entry of entries) expect(publicUrls.has(entry.url)).toBe(true);
@@ -92,20 +95,19 @@ describe("public studio homepage", () => {
     expect(container.querySelector(`a[href="/register?lang=${language}"]`)).not.toBeNull();
     expect(container.querySelector('a[href="/signup"]')).toBeNull();
     expect(container.querySelector("form")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("home_language") }));
     for (const code of ["de", "en", "ru", "fr", "it", "es"]) {
-      const link = container.querySelector(`a[href="/?lang=${code}"]`);
+      const link = container.querySelector(`button[lang="${code}"]`);
       expect(link).not.toBeNull();
-      expect(link?.getAttribute("aria-current")).toBe(code === language ? "page" : null);
+      expect(link?.getAttribute("aria-pressed")).toBe(code === language ? "true" : "false");
     }
-    expect(screen.getByText(i18n.t("home_demo_label"))).toBeTruthy();
+    expect(screen.getByText(i18n.t("ux_app_example"))).toBeTruthy();
     expect(screen.getByText(i18n.t("home_early"))).toBeTruthy();
   });
   it("keeps the homepage visible with a dashboard link for signed-in users", async () => {
     const i18n = createInstance();
     await i18n.init({ lng: "en", resources: { en: { translation: en }, ru: { translation: ru } } });
     render(<StudioHome t={i18n.t} language="en" signedIn />);
-    expect(screen.getByRole("link", { name: en.studio_open_dashboard }).getAttribute("href")).toBe(
-      "/event-types"
-    );
+    expect(screen.getByRole("link", { name: en.studio_open_dashboard }).getAttribute("href")).toBe("/studio");
   });
 });
