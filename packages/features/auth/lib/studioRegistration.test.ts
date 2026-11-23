@@ -104,7 +104,11 @@ describe("email-first studio provisioning", () => {
       isOrganization: false,
       members: { create: { userId: 17, role: "OWNER", accepted: true } },
     });
-    expect(mocks.schedule.mock.calls[0][0].data).not.toHaveProperty("availability");
+    expect(mocks.schedule.mock.calls[0][0].data.availability.create).toEqual({
+      days: [1, 2, 3, 4, 5],
+      startTime: new Date("1970-01-01T08:00:00.000Z"),
+      endTime: new Date("1970-01-01T18:00:00.000Z"),
+    });
     expect(mocks.update).toHaveBeenCalledWith({
       where: { id: 17 },
       data: { defaultScheduleId: 23 },

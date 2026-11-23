@@ -4,6 +4,7 @@ import { validateStudioPaymentSettings } from "@calcom/app-store/stripepayment/l
 import { EventTypeRepository } from "@calcom/features/eventtypes/repositories/eventTypeRepository";
 import { ErrorCode } from "@calcom/lib/errorCodes";
 import { ErrorWithCode } from "@calcom/lib/errors";
+import { studioServiceSchedule } from "@calcom/lib/studioServiceSchedule";
 import type { PrismaClient } from "@calcom/prisma";
 import { Prisma } from "@calcom/prisma/client";
 import { MembershipRole, SchedulingType } from "@calcom/prisma/enums";
@@ -168,6 +169,10 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
 
   const profile = ctx.user.profile;
   try {
+    if (!teamId && !schedulingType) {
+      const effectiveScheduleId = await studioServiceSchedule(ctx.prisma, userId, scheduleId);
+      data.schedule = { connect: { id: effectiveScheduleId } };
+    }
     const eventTypeRepo = new EventTypeRepository(ctx.prisma);
     const eventType = await eventTypeRepo.create({
       ...data,
@@ -175,6 +180,9 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
     });
     return { eventType };
   } catch (e) {
+    if (e instanceof ErrorWithCode && e.code === ErrorCode.Forbidden) {
+      throw new TRPCError({ code: "FORBIDDEN", message: e.message });
+    }
     console.warn(e);
     if (e instanceof Prisma.PrismaClientKnownRequestError) {
       if (e.code === "P2002" && Array.isArray(e.meta?.target) && e.meta?.target.includes("slug")) {

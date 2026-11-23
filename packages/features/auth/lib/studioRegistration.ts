@@ -4,6 +4,7 @@ import AccountVerifyEmail from "@calcom/emails/templates/account-verify-email";
 import { getTranslation } from "@calcom/i18n/server";
 import { hashPassword } from "@calcom/lib/auth/hashPassword";
 import { ErrorWithCode } from "@calcom/lib/errors";
+import { studioDefaultAvailability } from "@calcom/lib/studioServiceSchedule";
 import prisma from "@calcom/prisma";
 import { z } from "zod";
 import { studioAccountRateLimit, studioTokenHash, validStudioPassword } from "./studioAccountSecurity";
@@ -189,6 +190,7 @@ export async function completeStudioRegistration(
         userId: user.id,
         name: initialScheduleNames[studioLocaleSchema.parse(request.locale)],
         timeZone: input.timeZone,
+        availability: { create: studioDefaultAvailability() },
       },
       select: { id: true },
     });
