@@ -70,7 +70,12 @@ export default function StripePaymentsForm() {
   return (
     <section className="border-subtle bg-default rounded-lg border p-6">
       <h1 className="text-emphasis text-xl font-semibold">{t("stripe_rak_management")}</h1>
-      <p className="text-subtle my-4 text-sm">{t("stripe_rak_security")}</p>
+      <section className="bg-subtle my-5 space-y-2 rounded-xl p-5">
+        <h2 className="font-semibold">{t("ux_payment_simple")}</h2>
+        <p className="text-sm">{t("ux_payment_simple_help")}</p>
+      </section>
+      <h2 className="font-semibold">{t("ux_payment_online")}</h2>
+      <p className="text-subtle my-4 text-sm">{t("ux_payment_online_help")}</p>
       {status && (
         <div className="my-4 space-y-2">
           <p>{t(status.connected ? "stripe_rak_connected" : "stripe_rak_not_connected")}</p>
@@ -84,59 +89,62 @@ export default function StripePaymentsForm() {
         </div>
       )}
       {status && !status.connected && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit("connect");
-          }}
-          className="my-6 max-w-xl space-y-4">
-          <p className="whitespace-pre-line text-sm">{t("stripe_rak_instructions")}</p>
-          <Button
-            color="secondary"
-            href="https://dashboard.stripe.com/apikeys"
-            target="_blank"
-            rel="noopener noreferrer">
-            {t("stripe_rak_open")}
-          </Button>
-          <details className="text-subtle text-sm">
-            <summary className="cursor-pointer">{t("stripe_rak_permissions_title")}</summary>
-            <p className="mt-3 whitespace-pre-line">{t("stripe_rak_permissions")}</p>
-          </details>
-          <TextField
-            name="stripeRestrictedKey"
-            label={t("stripe_rak_restricted_key")}
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="rk_test_… / rk_live_…"
-            required
-          />
-          <TextField
-            name="stripePublishableKey"
-            label={t("stripe_rak_public_key")}
-            value={publishableKey}
-            onChange={(e) => setPublishableKey(e.target.value)}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="pk_test_… / pk_live_…"
-            required
-          />
-          <p className="text-subtle text-sm">{t("stripe_rak_same_mode")}</p>
-          <Button
-            type="submit"
-            disabled={
-              busy ||
-              !status.connectAvailable ||
-              !apiKey.startsWith("rk_") ||
-              !publishableKey.startsWith("pk_")
-            }>
-            {t("stripe_rak_save")}
-          </Button>
-        </form>
+        <details className="border-subtle my-5 rounded-xl border p-5">
+          <summary className="cursor-pointer font-medium">{t("ux_payment_keys")}</summary>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit("connect");
+            }}
+            className="my-6 max-w-xl space-y-4">
+            <p className="whitespace-pre-line text-sm">{t("stripe_rak_instructions")}</p>
+            <Button
+              color="secondary"
+              href="https://dashboard.stripe.com/apikeys"
+              target="_blank"
+              rel="noopener noreferrer">
+              {t("stripe_rak_open")}
+            </Button>
+            <details className="text-subtle text-sm">
+              <summary className="cursor-pointer">{t("stripe_rak_permissions_title")}</summary>
+              <p className="mt-3 whitespace-pre-line">{t("stripe_rak_permissions")}</p>
+            </details>
+            <TextField
+              name="stripeRestrictedKey"
+              label={t("stripe_rak_restricted_key")}
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="rk_test_… / rk_live_…"
+              required
+            />
+            <TextField
+              name="stripePublishableKey"
+              label={t("stripe_rak_public_key")}
+              value={publishableKey}
+              onChange={(e) => setPublishableKey(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="pk_test_… / pk_live_…"
+              required
+            />
+            <p className="text-subtle text-sm">{t("stripe_rak_same_mode")}</p>
+            <Button
+              type="submit"
+              disabled={
+                busy ||
+                !status.connectAvailable ||
+                !apiKey.startsWith("rk_") ||
+                !publishableKey.startsWith("pk_")
+              }>
+              {t("stripe_rak_save")}
+            </Button>
+          </form>
+        </details>
       )}
       <div className="flex flex-wrap gap-3">
         <Button color="secondary" disabled={busy} onClick={() => void load()}>
