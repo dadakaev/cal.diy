@@ -223,6 +223,7 @@ const nextConfig = (phase: string): NextConfig => {
   }
 
   return {
+    allowedDevOrigins: process.env.FIXMIT_DEV_HOST ? [process.env.FIXMIT_DEV_HOST] : undefined,
     output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
     serverExternalPackages: [
       "deasync",
@@ -235,6 +236,7 @@ const nextConfig = (phase: string): NextConfig => {
       "jose",
     ],
     experimental: {
+      ...(process.env.FIXMIT_DEV_HOST ? { turbopackMemoryLimit: 2 * 1024 * 1024 * 1024 } : {}),
       turbopackFileSystemCacheForBuild: true,
       optimizePackageImports: ["@calcom/ui"],
     },
