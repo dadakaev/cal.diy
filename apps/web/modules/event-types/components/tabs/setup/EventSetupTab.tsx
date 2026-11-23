@@ -83,6 +83,7 @@ export const EventSetupTab = (
     formMethods.getValues("metadata")?.multipleDuration
   );
   const [firstRender, setFirstRender] = useState(true);
+  const [showAllSettings, setShowAllSettings] = useState(false);
 
   const seatsEnabled = formMethods.watch("seatsPerTimeSlotEnabled");
   const enablePerHostLocations = formMethods.watch("enablePerHostLocations");
@@ -118,8 +119,43 @@ export const EventSetupTab = (
   const urlLockedProps = shouldLockDisableProps("slug");
   const titleLockedProps = shouldLockDisableProps("title");
 
+  if (!isPlatform && !team && !showAllSettings && !multipleDuration) {
+    return (
+      <div className="space-y-5">
+        <TextField label={t("title")} required {...formMethods.register("title")} />
+        <TextField
+          label={t("duration")}
+          type="number"
+          min={MIN_EVENT_DURATION_MINUTES}
+          max={MAX_EVENT_DURATION_MINUTES}
+          addOnSuffix={t("minutes")}
+          required
+          {...formMethods.register("length", { valueAsNumber: true })}
+        />
+        <ServiceDisplayPriceSettings />
+        <details>
+          <summary className="cursor-pointer font-medium">{t("studio_payment_title")}</summary>
+          <ServicePaymentSettings />
+        </details>
+        <button
+          type="button"
+          className="rounded-md border border-subtle px-4 py-3 font-medium"
+          onClick={() => setShowAllSettings(true)}>
+          {t("ux_more_settings")}
+        </button>
+      </div>
+    );
+  }
   return (
     <div>
+      {!isPlatform && !team && (
+        <button
+          type="button"
+          className="mb-4 rounded-md border border-subtle px-4 py-2"
+          onClick={() => setShowAllSettings(false)}>
+          {t("ux_basic_settings")}
+        </button>
+      )}
       <div className={classNames("stack-y-4", customClassNames?.wrapper)}>
         <div
           className={classNames(

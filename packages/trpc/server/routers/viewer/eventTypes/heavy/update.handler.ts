@@ -16,6 +16,7 @@ import { ErrorCode } from "@calcom/lib/errorCodes";
 import { ErrorWithCode } from "@calcom/lib/errors";
 import { validateIntervalLimitOrder } from "@calcom/lib/intervalLimits/validateIntervalLimitOrder";
 import logger from "@calcom/lib/logger";
+import { isStudioServiceDraft } from "@calcom/lib/studioServiceDraft";
 import { validateBookerLayouts } from "@calcom/lib/validateBookerLayouts";
 import type { PrismaClient } from "@calcom/prisma";
 import { Prisma } from "@calcom/prisma/client";
@@ -267,6 +268,12 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
     maxLeadThreshold: isLoadBalancingDisabled ? null : rest.maxLeadThreshold,
     ...(enablePerHostLocations !== undefined && { enablePerHostLocations }),
   };
+  if (rest.hidden === false && isStudioServiceDraft(eventType.metadata)) {
+    data.metadata = {
+      ...((rest.metadata ?? eventType.metadata) as Prisma.InputJsonObject),
+      studioDraft: false,
+    };
+  }
   data.locations = locations ?? undefined;
 
   if (periodType) {

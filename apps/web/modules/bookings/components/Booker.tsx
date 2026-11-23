@@ -25,6 +25,8 @@ import {
   PUBLIC_INVALIDATE_AVAILABLE_SLOTS_ON_BOOKING_FORM,
 } from "@calcom/lib/constants";
 import { useCompatSearchParams } from "@calcom/lib/hooks/useCompatSearchParams";
+import { useLocale } from "@calcom/lib/hooks/useLocale";
+import { isStudioServiceDraft } from "@calcom/lib/studioServiceDraft";
 import { BookerLayouts } from "@calcom/prisma/zod-utils";
 import classNames from "@calcom/ui/classNames";
 import { DialogContent } from "@calcom/ui/components/dialog";
@@ -88,6 +90,7 @@ const BookerComponent = ({
   hideOrgTeamAvatar,
   showNoAvailabilityDialog,
 }: BookerProps & WrappedBookerProps): JSX.Element | null => {
+  const { t } = useLocale();
   const searchParams = useCompatSearchParams();
   const isPlatformBookerEmbed = useIsPlatformBookerEmbed();
   const [bookerState, setBookerState] = useBookerStoreContext(
@@ -333,6 +336,13 @@ const BookerComponent = ({
 
   return (
     <>
+      {isStudioServiceDraft(event.data?.metadata) && (
+        <p
+          role="status"
+          className="mx-auto my-4 max-w-3xl rounded-xl bg-amber-50 p-4 text-center text-sm text-amber-950">
+          {t("ux_draft_preview")}
+        </p>
+      )}
       {event.data && !isPlatform ? <BookingPageTagManager eventType={event.data} /> : <></>}
       {(isBookingDryRunProp || isBookingDryRun(searchParams)) && <DryRunMessage isEmbed={isEmbed} />}
       <div

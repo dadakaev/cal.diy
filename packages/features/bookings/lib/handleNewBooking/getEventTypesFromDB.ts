@@ -4,6 +4,7 @@ import type { DefaultEvent } from "@calcom/features/eventtypes/lib/defaultEvents
 import { withSelectedCalendars } from "@calcom/features/users/repositories/UserRepository";
 import { ErrorCode } from "@calcom/lib/errorCodes";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
+import { isStudioServiceDraft } from "@calcom/lib/studioServiceDraft";
 import { prisma } from "@calcom/prisma";
 import type { Prisma } from "@calcom/prisma/client";
 import { credentialForCalendarServiceSelect } from "@calcom/prisma/selects/credential";
@@ -208,7 +209,7 @@ export const getEventTypesFromDB = async (eventTypeId: number) => {
     select: getEventTypesFromDBSelect,
   });
 
-  if (!eventType) {
+  if (!eventType || isStudioServiceDraft(eventType.metadata)) {
     throw new Error(ErrorCode.EventTypeNotFound);
   }
 

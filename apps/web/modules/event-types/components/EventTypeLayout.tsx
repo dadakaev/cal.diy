@@ -1,4 +1,5 @@
 import type { EventTypeSetupProps, FormValues } from "@calcom/features/eventtypes/lib/types";
+import { useCompatSearchParams } from "@calcom/lib/hooks/useCompatSearchParams";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { SchedulingType } from "@calcom/prisma/enums";
 import classNames from "@calcom/ui/classNames";
@@ -79,9 +80,24 @@ function EventTypeSingleLayout({
 
   const isManagedEventType = false;
   const isChildrenManagedEventType = false;
-  const shouldLockDisableProps = (_field: string) => ({ disabled: false, LockedIcon: false as const, isLocked: false });
+  const shouldLockDisableProps = (_field: string) => ({
+    disabled: false,
+    LockedIcon: false as const,
+    isLocked: false,
+  });
   const shouldLockIndicator = (_field: string) => false;
-  const EventTypeTabs = tabsNavigation;
+  const activeTab = useCompatSearchParams()?.get("tabName");
+  const [showMoreTabs, setShowMoreTabs] = useState(false);
+  const EventTypeTabs =
+    isPlatform || team || showMoreTabs
+      ? tabsNavigation
+      : tabsNavigation.filter(
+          (tab) =>
+            tab.isActive ||
+            (activeTab &&
+              new URL(tab.href, "https://fixmit.com").searchParams.get("tabName") === activeTab) ||
+            /tabName=(setup|availability)(?:&|$)/.test(tab.href)
+        );
   const permalink = `${bookerUrl}/${
     team ? `${!team.parentId ? "team/" : ""}${team.slug}` : formMethods.getValues("users")[0].username
   }/${eventType.slug}`;
@@ -291,6 +307,13 @@ function EventTypeSingleLayout({
         }>
         <div className="flex flex-col xl:flex-row xl:space-x-6">
           <div className="hidden xl:block">
+            <button
+              type="button"
+              className="mb-3 rounded-md border border-subtle px-3 py-2 text-sm"
+              aria-expanded={showMoreTabs}
+              onClick={() => setShowMoreTabs((value) => !value)}>
+              {t("ux_more_settings")}
+            </button>
             <VerticalTabs
               className="primary-navigation w-64"
               tabs={EventTypeTabs}
@@ -301,6 +324,13 @@ function EventTypeSingleLayout({
             />
           </div>
           <div className="p-2 md:mx-0 md:p-0 xl:hidden">
+            <button
+              type="button"
+              className="mb-3 rounded-md border border-subtle px-3 py-2 text-sm"
+              aria-expanded={showMoreTabs}
+              onClick={() => setShowMoreTabs((value) => !value)}>
+              {t("ux_more_settings")}
+            </button>
             <HorizontalTabs tabs={EventTypeTabs} linkShallow />
           </div>
           <div className="w-full ltr:mr-2 rtl:ml-2">

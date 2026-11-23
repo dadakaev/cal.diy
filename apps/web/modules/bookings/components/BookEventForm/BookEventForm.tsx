@@ -9,6 +9,7 @@ import ServerTrans from "@calcom/lib/components/ServerTrans";
 import { APP_NAME, WEBSITE_PRIVACY_POLICY_URL, WEBSITE_TERMS_URL } from "@calcom/lib/constants";
 import { ErrorCode } from "@calcom/lib/errorCodes";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
+import { isStudioServiceDraft } from "@calcom/lib/studioServiceDraft";
 import type { TimeFormat } from "@calcom/lib/timeFormat";
 import { Alert } from "@calcom/ui/components/alert";
 import { Button } from "@calcom/ui/components/button";
@@ -237,7 +238,10 @@ export const BookEventForm = ({
             type="submit"
             color="primary"
             disabled={
-              (!!shouldRenderCaptcha && !watchedCfToken) || isTimeslotUnavailable || confirmButtonDisabled
+              isStudioServiceDraft(eventType.metadata) ||
+              (!!shouldRenderCaptcha && !watchedCfToken) ||
+              isTimeslotUnavailable ||
+              confirmButtonDisabled
             }
             loading={
               loadingStates.creatingBooking ||
