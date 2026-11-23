@@ -89,3 +89,15 @@ describe("public customer booking boundary", () => {
     visit(root, []);
   });
 });
+
+describe("existing international booking links", () => {
+  it("keeps Russian service links working", () =>
+    expect(route("/studio-morgen/" + encodeURIComponent("уход-лица"), "GET")).toBe("booking-page"));
+  it.each([
+    "/%61pi/trpc/private",
+    "/%73tudio",
+    "/someone/%2Fapi",
+    "/someone/%00",
+    "/someone/%zz",
+  ])("does not open encoded private paths: %s", (path) => expect(route(path, "GET")).toBeNull());
+});

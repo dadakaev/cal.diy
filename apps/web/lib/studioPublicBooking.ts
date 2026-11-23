@@ -1,5 +1,7 @@
+const unicodeBookingSegment = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,99}$/u;
 const privateRoots = new Set([
   "pricing",
+  "online-terminbuchung-kosmetikstudio",
   "terms",
   "privacy",
   "refund",
@@ -39,6 +41,7 @@ const privateRoots = new Set([
   "routing-forms",
   "settings",
   "signup",
+  "studio",
   "studio-admin",
   "support",
   "team",
@@ -93,9 +96,18 @@ export function studioPublicBookingRoute(path: string, method: string) {
     return "booking-page";
   if (/^\/payment\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path))
     return "booking-page";
-  const segments = path.slice(1).split("/");
+  let segments: string[];
+  try {
+    segments = path
+      .slice(1)
+      .split("/")
+      .map((segment) => decodeURIComponent(segment));
+  } catch {
+    return null;
+  }
+
   if (privateRoots.has(segments[0].toLowerCase())) return null;
   if (segments.length > 3 || (segments.length === 3 && segments[2] !== "embed")) return null;
-  if (segments.every((segment) => /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(segment))) return "booking-page";
+  if (segments.every((segment) => unicodeBookingSegment.test(segment))) return "booking-page";
   return null;
 }

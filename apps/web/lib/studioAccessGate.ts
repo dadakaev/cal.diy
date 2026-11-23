@@ -30,6 +30,7 @@ const publicPages = new Set([
   "/recover",
 ]);
 const publicAssets = new Set([
+  "/.well-known/apple-app-site-association",
   "/robots.txt",
   "/llms.txt",
   "/sitemap.xml",
@@ -82,6 +83,8 @@ export function studioRouteAccess(path: string, method: string) {
     ["GET", "HEAD"].includes(method) &&
     (normalized === "/api/csrf" || /^\/recover\/[a-f0-9]{64}$/.test(normalized))
   )
+    return "public";
+  if (["GET", "HEAD"].includes(method) && /^\/api\/studio-page-images\/[a-f0-9-]{36}\.png$/.test(normalized))
     return "public";
   if (authEndpoints.has(normalized) && ["GET", "POST", "HEAD"].includes(method)) return "public";
   if (
