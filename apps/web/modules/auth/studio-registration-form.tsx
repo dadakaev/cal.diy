@@ -1,6 +1,8 @@
 "use client";
 
 import type { PublicBookingLanguage } from "@calcom/lib/publicBookingLanguage";
+import { studioSlug as slugify } from "@calcom/lib/studioSlug";
+import { signIn } from "next-auth/react";
 import { type FormEvent, useEffect, useState } from "react";
 import styles from "./studio-auth.module.css";
 
@@ -17,8 +19,17 @@ export default function StudioRegistrationForm({
   studioName?: string | null;
   labels: Record<string, string>;
 }) {
+  const [slug, setSlug] = useState(() => {
+    const value = slugify(studioName || "").slice(0, 50);
+    return value ? (value.length >= 4 ? value : value + "-studio") : "";
+  });
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [zone, setZone] = useState("Europe/Vienna");
   const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  useEffect(() => {
+    setReady(true);
+    setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(false);
@@ -47,6 +58,20 @@ export default function StudioRegistrationForm({
       const body = await result.json();
       setMessage(labels[body.message] || labels.unexpected_error_try_again);
       setDone(result.ok);
+      if (
+        result.ok &&
+        mode === "complete" &&
+        typeof body.email === "string" &&
+        typeof data.password === "string"
+      ) {
+        const session = await signIn("credentials", {
+          email: body.email,
+          password: data.password,
+          redirect: false,
+          callbackUrl: "/studio",
+        });
+        if (session?.ok && !session.error) window.location.assign("/studio");
+      }
     } catch {
       setMessage(labels.unexpected_error_try_again);
     } finally {
@@ -60,7 +85,7 @@ export default function StudioRegistrationForm({
         {mode === "complete" ? (
           <>
             <p>{labels.studio_choose_availability}</p>
-            <a className={styles.primary} href={`/auth/login?lang=${locale}`}>
+            <a className={styles.primary} href={`/auth/login?lang=${locale}&callbackUrl=%2Fstudio`}>
               {labels.home_login}
             </a>
           </>
@@ -80,6 +105,12 @@ export default function StudioRegistrationForm({
           {labels.studio_name}
           <input
             name="studioName"
+            onChange={(event) => {
+              if (!slugEdited) {
+                const value = slugify(event.target.value).slice(0, 50);
+                setSlug(value.length >= 4 ? value : value + "-studio");
+              }
+            }}
             defaultValue={studioName || ""}
             readOnly={!!studioName}
             minLength={2}
@@ -98,6 +129,11 @@ export default function StudioRegistrationForm({
             {labels.studio_booking_address}
             <input
               name="slug"
+              value={slug}
+              onChange={(event) => {
+                setSlugEdited(true);
+                setSlug(event.target.value);
+              }}
               autoCapitalize="none"
               autoCorrect="off"
               pattern="[a-z0-9][a-z0-9-]{2,48}[a-z0-9]"
@@ -111,7 +147,8 @@ export default function StudioRegistrationForm({
             {labels.timezone}
             <input
               name="timeZone"
-              defaultValue="Europe/Vienna"
+              value={zone}
+              onChange={(event) => setZone(event.target.value)}
               list="studio-timezones"
               maxLength={80}
               required
@@ -151,15 +188,15 @@ export default function StudioRegistrationForm({
       ) : null}
       {message ? <p role="alert">{message}</p> : null}
       <button className={styles.primary} type="submit" disabled={busy || !ready} aria-busy={busy}>
-        {
-          labels[
-            mode === "request"
-              ? "studio_register_continue"
-              : mode === "admin"
-                ? "studio_invite_owner"
-                : "studio_create_account"
-          ]
-        }
+        {busy
+          ? labels.loading
+          : labels[
+              mode === "request"
+                ? "studio_register_continue"
+                : mode === "admin"
+                  ? "studio_invite_owner"
+                  : "studio_create_account"
+            ]}
       </button>
     </form>
   );

@@ -62,7 +62,7 @@ function setResume(out: NextResponse, value: z.infer<typeof resume>) {
 function clearCookie(out: NextResponse, name: string) {
   out.cookies.set(name, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 });
 }
-function finalResponse(result: NextResponse, path = "/event-types") {
+function finalResponse(result: NextResponse, path = "/studio") {
   const out = redirect(path);
   for (const cookie of result.cookies.getAll()) out.cookies.set(cookie);
   clearCookie(out, resumeCookie);
@@ -128,7 +128,7 @@ export async function webCallback(req: NextRequest, provider: string) {
           ? data.intent === "link"
             ? "/auth/social?link=1"
             : "/auth/social?delete=1"
-          : "/event-types"
+          : "/studio"
       );
     if (body.status === "linked") return finalResponse(result, "/auth/social?linked=1");
     if (body.status === "account_link_required") {
@@ -173,7 +173,7 @@ export async function webGet(req: NextRequest, action: string) {
           ? data.intent === "link"
             ? "/auth/social?link=1"
             : "/auth/social?delete=1"
-          : "/event-types"
+          : "/studio"
       );
       return result;
     }
@@ -249,7 +249,7 @@ export async function webPost(req: NextRequest, action: string) {
             ? data.intent === "link"
               ? "/auth/social?link=1"
               : "/auth/social?delete=1"
-            : "/event-types"
+            : "/studio"
         );
       return result;
     }

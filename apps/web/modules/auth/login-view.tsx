@@ -136,13 +136,13 @@ export default function Login({
     [ErrorCode.ThirdPartyIdentityProviderEnabled]: t("account_created_with_identity_provider"),
   };
 
-  let callbackUrl = searchParams?.get("callbackUrl") || "";
+  let callbackUrl = searchParams?.get("callbackUrl") || "/studio";
 
   if (/"\//.test(callbackUrl)) callbackUrl = callbackUrl.substring(1);
 
   // If not absolute URL, make it absolute
   if (!/^https?:\/\//.test(callbackUrl)) {
-    callbackUrl = `${WEBAPP_URL}/${callbackUrl}`;
+    callbackUrl = `${WEBAPP_URL}/${callbackUrl.replace(/^\/+/, "")}`;
   }
 
   const safeCallbackUrl = getSafeRedirectUrl(callbackUrl);
@@ -380,7 +380,9 @@ export default function Login({
           <div
             className={`${styles.loginFooter} mt-6 flex flex-wrap items-center justify-center gap-4 text-center`}>
             {showSignupLink && (
-              <Link href={`/register?lang=${encodeURIComponent(i18n.language || "de")}`} className={styles.primary}>
+              <Link
+                href={`/register?lang=${encodeURIComponent(i18n.language || "de")}`}
+                className={styles.primary}>
                 {t("home_register")}
               </Link>
             )}

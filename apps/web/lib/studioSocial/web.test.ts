@@ -162,7 +162,7 @@ describe("browser OAuth security boundaries", () => {
       ),
       "google"
     );
-    expect(r.headers.get("location")).toBe("https://fixmit.com/event-types");
+    expect(r.headers.get("location")).toBe("https://fixmit.com/studio");
     expect(r.cookies.get("__Secure-next-auth.session-token")?.value).toBe("fixture-session");
   });
   it("returns Apple form_post through a same-site one-time handoff before session checks", async () => {
@@ -239,19 +239,48 @@ describe("browser completion never exposes identity credentials", () => {
     expect(m.finish).toHaveBeenCalledWith(expect.objectContaining({ code: "apple-code", verifier }));
   });
 });
-describe("web reauthentication stays bound to its purpose",()=>{
- it.each([["link","/auth/social?link=1"],["delete","/auth/social?delete=1"]])("returns %s verification to its fixed confirmation page",async(intent,path)=>{
-  m.read.mockResolvedValue({data:{surface:"web",provider:"google",mode:"reauth",intent,challenge:proofHash(verifier)}});
-  m.exchange.mockImplementation(async()=>NextResponse.json({status:"signed_in"}));
-  const result=await webCallback(req(`callback/google?state=${state}&code=x`,undefined,undefined,flow()),"google");expect(result.headers.get("location")).toBe(`https://fixmit.com${path}`);
- });
- it("clears host-prefixed cookies with Secure and the matching root path",async()=>{
-  const result=await webCallback(req(`callback/google?state=${state}&code=x`,undefined,undefined,flow()),"google");expect(result.cookies.get("__Host-fixmit-oauth")).toMatchObject({value:"",secure:true,httpOnly:true,path:"/",maxAge:0});
- });
- it("only sets the redirect hint after successful MFA reauthentication",async()=>{
-  m.read.mockResolvedValue({data:{surface:"web",mode:"reauth",intent:"delete",challenge:proofHash(verifier)}});m.exchange.mockImplementation(async()=>NextResponse.json({status:"two_factor_required",ticket}));
-  const denied=await webPost(req("exchange",{totp:"wrong"},undefined,saved()),"exchange");expect(denied.headers.has("X-Fixmit-Destination")).toBe(false);
-  m.exchange.mockImplementation(async()=>{const r=NextResponse.json({status:"signed_in"});r.cookies.set("__Secure-next-auth.session-token","fixture-session",{secure:true,httpOnly:true});return r});
-  const result=await webPost(req("exchange",{totp:"123456"},undefined,saved()),"exchange");expect(result.headers.get("X-Fixmit-Destination")).toBe("/auth/social?delete=1");expect(result.cookies.get("__Secure-next-auth.session-token")?.value).toBe("fixture-session");
- });
+describe("web reauthentication stays bound to its purpose", () => {
+  it.each([
+    ["link", "/auth/social?link=1"],
+    ["delete", "/auth/social?delete=1"],
+  ])("returns %s verification to its fixed confirmation page", async (intent, path) => {
+    m.read.mockResolvedValue({
+      data: { surface: "web", provider: "google", mode: "reauth", intent, challenge: proofHash(verifier) },
+    });
+    m.exchange.mockImplementation(async () => NextResponse.json({ status: "signed_in" }));
+    const result = await webCallback(
+      req(`callback/google?state=${state}&code=x`, undefined, undefined, flow()),
+      "google"
+    );
+    expect(result.headers.get("location")).toBe(`https://fixmit.com${path}`);
+  });
+  it("clears host-prefixed cookies with Secure and the matching root path", async () => {
+    const result = await webCallback(
+      req(`callback/google?state=${state}&code=x`, undefined, undefined, flow()),
+      "google"
+    );
+    expect(result.cookies.get("__Host-fixmit-oauth")).toMatchObject({
+      value: "",
+      secure: true,
+      httpOnly: true,
+      path: "/",
+      maxAge: 0,
+    });
+  });
+  it("only sets the redirect hint after successful MFA reauthentication", async () => {
+    m.read.mockResolvedValue({
+      data: { surface: "web", mode: "reauth", intent: "delete", challenge: proofHash(verifier) },
+    });
+    m.exchange.mockImplementation(async () => NextResponse.json({ status: "two_factor_required", ticket }));
+    const denied = await webPost(req("exchange", { totp: "wrong" }, undefined, saved()), "exchange");
+    expect(denied.headers.has("X-Fixmit-Destination")).toBe(false);
+    m.exchange.mockImplementation(async () => {
+      const r = NextResponse.json({ status: "signed_in" });
+      r.cookies.set("__Secure-next-auth.session-token", "fixture-session", { secure: true, httpOnly: true });
+      return r;
+    });
+    const result = await webPost(req("exchange", { totp: "123456" }, undefined, saved()), "exchange");
+    expect(result.headers.get("X-Fixmit-Destination")).toBe("/auth/social?delete=1");
+    expect(result.cookies.get("__Secure-next-auth.session-token")?.value).toBe("fixture-session");
+  });
 });

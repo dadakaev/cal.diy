@@ -30,6 +30,8 @@ export const studioRegistrationSchema = z.object({
 });
 
 const reserved = new Set([
+  "studio",
+  "online-terminbuchung-kosmetikstudio",
   "pricing",
   "terms",
   "privacy",
@@ -165,9 +167,13 @@ export async function completeStudioRegistration(
         weekStart: "Monday",
         identityProvider: "CAL",
         role: "USER",
-        ...(social ? { metadata: { studioSocialPasswordless: true } } : {}),
+        metadata: {
+          studioSetup: { required: true, hoursReviewed: false, published: false },
+          ...(social ? { studioSocialPasswordless: true } : {}),
+        },
         locked: false,
         creationSource: "WEBAPP",
+        completedOnboarding: true,
         password: { create: { hash } },
       },
       select: { id: true },

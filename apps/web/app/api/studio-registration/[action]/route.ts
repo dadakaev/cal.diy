@@ -1,18 +1,19 @@
 import process from "node:process";
-import { validStudioCsrf } from "@calcom/features/auth/lib/studioAccountSecurity";
+import { studioTokenHash, validStudioCsrf } from "@calcom/features/auth/lib/studioAccountSecurity";
 import {
   completeStudioRegistration,
   requestStudioRegistration,
   studioLocaleSchema,
   studioRegistrationSchema,
 } from "@calcom/features/auth/lib/studioRegistration";
+import prisma from "@calcom/prisma";
 import {
   guardStudioAccountRequest,
   readStudioAccountBody,
   studioAccountResponse,
 } from "@lib/studioAccountRequest";
 import { getStudioAdmin } from "@lib/studioAdmin";
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ action: string }> }) {
@@ -32,7 +33,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ act
       if (!parsed.success) return studioAccountResponse("studio_registration_invalid", 400);
       if (!validStudioCsrf(parsed.data.csrfToken, req.cookies.get("calcom.csrf_token")?.value))
         return studioAccountResponse("forbidden_error", 403);
+      const request = await prisma.studioRegistrationRequest.findFirst({
+        where: { tokenHash: studioTokenHash(parsed.data.token), expiresAt: { gt: new Date() } },
+        select: { email: true },
+      });
       const result = await completeStudioRegistration(parsed.data);
+      if (result === "studio_registration_complete" && request) {
+        return NextResponse.json(
+          { message: result, email: request.email },
+          { status: 201, headers: { "Cache-Control": "no-store" } }
+        );
+      }
       return studioAccountResponse(result, result === "studio_registration_complete" ? 201 : 400);
     }
     const parsed = z

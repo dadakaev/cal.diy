@@ -1,4 +1,5 @@
 export const studioRegistrationKeys = [
+  "loading",
   "email_address",
   "name",
   "studio_name",

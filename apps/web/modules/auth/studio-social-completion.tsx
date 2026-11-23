@@ -32,7 +32,7 @@ export default function StudioSocialCompletion({
       .then(async (r) => {
         const s = await r.json();
         if (s.status === "signed_in")
-          window.location.replace(r.headers.get("X-Fixmit-Destination") || "/event-types");
+          window.location.replace(r.headers.get("X-Fixmit-Destination") || "/studio");
         else if (active) setState(s);
       })
       .catch(() => {
@@ -57,7 +57,7 @@ export default function StudioSocialCompletion({
       });
       const s = await r.json();
       if (s.status === "signed_in") {
-        window.location.replace(r.headers.get("X-Fixmit-Destination") || "/event-types");
+        window.location.replace(r.headers.get("X-Fixmit-Destination") || "/studio");
         return;
       }
       if (!r.ok) throw new Error(s.error);
@@ -82,7 +82,7 @@ export default function StudioSocialCompletion({
     return (
       <>
         <h1>{t("studio_social_linked")}</h1>
-        <a className={styles.primary} href="/event-types">
+        <a className={styles.primary} href="/studio">
           {t("studio_social_continue")}
         </a>
       </>
