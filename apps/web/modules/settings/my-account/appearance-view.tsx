@@ -136,188 +136,250 @@ const AppearanceView = ({
   });
 
   return (
-    <SettingsHeader title={t("appearance")} description={t("appearance_description")}>
-      <div className="border-subtle mt-6 flex items-center rounded-t-lg border p-6 text-sm">
-        <div>
-          <p className="text-default text-base font-semibold">{t("app_theme")}</p>
-          <p className="text-default">{t("app_theme_applies_note")}</p>
-        </div>
-      </div>
-      <Form
-        form={userAppThemeFormMethods}
-        handleSubmit={({ appTheme }) => {
-          if (appTheme === "system") appTheme = null;
-          mutation.mutate({
-            appTheme,
-          });
-        }}>
-        <div className="border-subtle flex flex-col justify-between border-x px-6 py-8 sm:flex-row">
-          <ThemeLabel
-            variant="system"
-            value="system"
-            label={t("theme_system")}
-            defaultChecked={user.appTheme === null}
-            register={userAppThemeFormMethods.register}
-            fieldName="appTheme"
-          />
-          <ThemeLabel
-            variant="light"
-            value="light"
-            label={t("light")}
-            defaultChecked={user.appTheme === "light"}
-            register={userAppThemeFormMethods.register}
-            fieldName="appTheme"
-          />
-          <ThemeLabel
-            variant="dark"
-            value="dark"
-            label={t("dark")}
-            defaultChecked={user.appTheme === "dark"}
-            register={userAppThemeFormMethods.register}
-            fieldName="appTheme"
-          />
-        </div>
-        <SectionBottomActions className="mb-6" align="end">
-          <Button
-            loading={mutation.isPending}
-            disabled={isUserAppThemeSubmitting || !isUserAppThemeDirty}
-            type="submit"
-            data-testid="update-app-theme-btn"
-            color="primary">
-            {t("update")}
-          </Button>
-        </SectionBottomActions>
-      </Form>
-
+    <SettingsHeader title={t("ux_page_design")} description={t("appearance_description")}>
+      {isApartOfOrganization && (
+        <>
+          <div className="border-subtle mt-6 flex items-center rounded-t-lg border p-6 text-sm">
+            <div>
+              <p className="text-default text-base font-semibold">{t("app_theme")}</p>
+              <p className="text-default">{t("app_theme_applies_note")}</p>
+            </div>
+          </div>
+          <Form
+            form={userAppThemeFormMethods}
+            handleSubmit={({ appTheme }) => {
+              if (appTheme === "system") appTheme = null;
+              mutation.mutate({
+                appTheme,
+              });
+            }}>
+            <div className="border-subtle flex flex-col justify-between border-x px-6 py-8 sm:flex-row">
+              <ThemeLabel
+                variant="system"
+                value="system"
+                label={t("theme_system")}
+                defaultChecked={user.appTheme === null}
+                register={userAppThemeFormMethods.register}
+                fieldName="appTheme"
+              />
+              <ThemeLabel
+                variant="light"
+                value="light"
+                label={t("light")}
+                defaultChecked={user.appTheme === "light"}
+                register={userAppThemeFormMethods.register}
+                fieldName="appTheme"
+              />
+              <ThemeLabel
+                variant="dark"
+                value="dark"
+                label={t("dark")}
+                defaultChecked={user.appTheme === "dark"}
+                register={userAppThemeFormMethods.register}
+                fieldName="appTheme"
+              />
+            </div>
+            <SectionBottomActions className="mb-6" align="end">
+              <Button
+                loading={mutation.isPending}
+                disabled={isUserAppThemeSubmitting || !isUserAppThemeDirty}
+                type="submit"
+                data-testid="update-app-theme-btn"
+                color="primary">
+                {t("update")}
+              </Button>
+            </SectionBottomActions>
+          </Form>
+        </>
+      )}
       {isApartOfOrganization ? null : (
         <>
           <LandingPageSettings user={user} />
-          <ServiceCatalogSettings metadata={user.metadata} />
+          <details className="border-subtle mb-6 rounded-xl border p-5">
+            <summary className="cursor-pointer font-medium">{t("service_catalog_title")}</summary>
+            <ServiceCatalogSettings metadata={user.metadata} />
+          </details>
           <PublicPagePaletteSettings
             key={user.brandColor}
             brandColor={user.brandColor}
             username={user.username}
           />
 
-          <Form
-            form={bookerLayoutFormMethods}
-            handleSubmit={(values) => {
-              const layoutError = validateBookerLayouts(values?.metadata?.defaultBookerLayouts || null);
-              if (layoutError) {
-                showToast(t(layoutError), "error");
-                return;
-              } else {
-                mutation.mutate({
-                  metadata: { defaultBookerLayouts: values.metadata?.defaultBookerLayouts },
-                });
-              }
-            }}>
-            <BookerLayoutSelector
-              isDark={selectedThemeIsDark}
-              name="metadata.defaultBookerLayouts"
-              title={t("bookerlayout_user_settings_title")}
-              description={t("bookerlayout_user_settings_description")}
-              isDisabled={isBookerLayoutFormSubmitting || !isBookerLayoutFormDirty}
-              isLoading={mutation.isPending}
-              user={user}
-            />
-          </Form>
-
-          <Form
-            form={brandColorsFormMethods}
-            handleSubmit={(values) => {
-              mutation.mutate(values);
-            }}>
-            <div className="mt-6">
-              <SettingsToggle
-                toggleSwitchAtTheEnd={true}
-                title={t("custom_brand_colors")}
-                description={t("customize_your_brand_colors")}
-                checked={isCustomBrandColorChecked}
-                onCheckedChange={(checked) => {
-                  setIsCustomBranColorChecked(checked);
-                  if (!checked) {
-                    mutation.mutate({
-                      brandColor: DEFAULT_LIGHT_BRAND_COLOR,
-                      darkBrandColor: DEFAULT_DARK_BRAND_COLOR,
-                    });
-                  }
-                }}
-                childrenClassName="lg:ml-0">
-                <div className="border-subtle flex flex-col gap-6 border-x p-6">
-                  <Controller
-                    name="brandColor"
-                    control={brandColorsFormMethods.control}
-                    defaultValue={DEFAULT_BRAND_COLOURS.light}
-                    render={() => (
-                      <div>
-                        <p className="text-default mb-2 block text-sm font-medium">
-                          {t("light_brand_color")}
-                        </p>
-                        <ColorPicker
-                          defaultValue={DEFAULT_BRAND_COLOURS.light}
-                          resetDefaultValue={DEFAULT_LIGHT_BRAND_COLOR}
-                          onChange={(value) => {
-                            if (checkWCAGContrastColor("#ffffff", value)) {
-                              setLightModeError(false);
-                            } else {
-                              setLightModeError(true);
-                            }
-                            brandColorsFormMethods.setValue("brandColor", value, { shouldDirty: true });
-                          }}
-                        />
-                        {lightModeError ? (
-                          <div className="mt-4">
-                            <Alert severity="warning" message={t("light_theme_contrast_error")} />
-                          </div>
-                        ) : null}
-                      </div>
-                    )}
-                  />
-
-                  <Controller
-                    name="darkBrandColor"
-                    control={brandColorsFormMethods.control}
-                    defaultValue={DEFAULT_BRAND_COLOURS.dark}
-                    render={() => (
-                      <div className="mt-6 sm:mt-0">
-                        <p className="text-default mb-2 block text-sm font-medium">{t("dark_brand_color")}</p>
-                        <ColorPicker
-                          defaultValue={DEFAULT_BRAND_COLOURS.dark}
-                          resetDefaultValue={DEFAULT_DARK_BRAND_COLOR}
-                          onChange={(value) => {
-                            if (checkWCAGContrastColor("#101010", value)) {
-                              setDarkModeError(false);
-                            } else {
-                              setDarkModeError(true);
-                            }
-                            brandColorsFormMethods.setValue("darkBrandColor", value, { shouldDirty: true });
-                          }}
-                        />
-                        {darkModeError ? (
-                          <div className="mt-4">
-                            <Alert severity="warning" message={t("dark_theme_contrast_error")} />
-                          </div>
-                        ) : null}
-                      </div>
-                    )}
-                  />
-                </div>
-                <SectionBottomActions align="end">
-                  <Button
-                    loading={mutation.isPending}
-                    disabled={isBrandColorsFormSubmitting || !isBrandColorsFormDirty}
-                    color="primary"
-                    type="submit">
-                    {t("update")}
-                  </Button>
-                </SectionBottomActions>
-              </SettingsToggle>
+          <details className="border-subtle mb-6 rounded-xl border p-5">
+            <summary className="cursor-pointer font-medium">{t("ux_advanced_appearance")}</summary>
+            <div className="border-subtle mt-6 flex items-center rounded-t-lg border p-6 text-sm">
+              <div>
+                <p className="text-default text-base font-semibold">{t("app_theme")}</p>
+                <p className="text-default">{t("app_theme_applies_note")}</p>
+              </div>
             </div>
-          </Form>
+            <Form
+              form={userAppThemeFormMethods}
+              handleSubmit={({ appTheme }) => {
+                if (appTheme === "system") appTheme = null;
+                mutation.mutate({
+                  appTheme,
+                });
+              }}>
+              <div className="border-subtle flex flex-col justify-between border-x px-6 py-8 sm:flex-row">
+                <ThemeLabel
+                  variant="system"
+                  value="system"
+                  label={t("theme_system")}
+                  defaultChecked={user.appTheme === null}
+                  register={userAppThemeFormMethods.register}
+                  fieldName="appTheme"
+                />
+                <ThemeLabel
+                  variant="light"
+                  value="light"
+                  label={t("light")}
+                  defaultChecked={user.appTheme === "light"}
+                  register={userAppThemeFormMethods.register}
+                  fieldName="appTheme"
+                />
+                <ThemeLabel
+                  variant="dark"
+                  value="dark"
+                  label={t("dark")}
+                  defaultChecked={user.appTheme === "dark"}
+                  register={userAppThemeFormMethods.register}
+                  fieldName="appTheme"
+                />
+              </div>
+              <SectionBottomActions className="mb-6" align="end">
+                <Button
+                  loading={mutation.isPending}
+                  disabled={isUserAppThemeSubmitting || !isUserAppThemeDirty}
+                  type="submit"
+                  data-testid="update-app-theme-btn"
+                  color="primary">
+                  {t("update")}
+                </Button>
+              </SectionBottomActions>
+            </Form>
 
-          {/* TODO future PR to preview brandColors */}
-          {/* <Button
+            <Form
+              form={bookerLayoutFormMethods}
+              handleSubmit={(values) => {
+                const layoutError = validateBookerLayouts(values?.metadata?.defaultBookerLayouts || null);
+                if (layoutError) {
+                  showToast(t(layoutError), "error");
+                  return;
+                } else {
+                  mutation.mutate({
+                    metadata: { defaultBookerLayouts: values.metadata?.defaultBookerLayouts },
+                  });
+                }
+              }}>
+              <BookerLayoutSelector
+                isDark={selectedThemeIsDark}
+                name="metadata.defaultBookerLayouts"
+                title={t("bookerlayout_user_settings_title")}
+                description={t("bookerlayout_user_settings_description")}
+                isDisabled={isBookerLayoutFormSubmitting || !isBookerLayoutFormDirty}
+                isLoading={mutation.isPending}
+                user={user}
+              />
+            </Form>
+
+            <Form
+              form={brandColorsFormMethods}
+              handleSubmit={(values) => {
+                mutation.mutate(values);
+              }}>
+              <div className="mt-6">
+                <SettingsToggle
+                  toggleSwitchAtTheEnd={true}
+                  title={t("custom_brand_colors")}
+                  description={t("customize_your_brand_colors")}
+                  checked={isCustomBrandColorChecked}
+                  onCheckedChange={(checked) => {
+                    setIsCustomBranColorChecked(checked);
+                    if (!checked) {
+                      mutation.mutate({
+                        brandColor: DEFAULT_LIGHT_BRAND_COLOR,
+                        darkBrandColor: DEFAULT_DARK_BRAND_COLOR,
+                      });
+                    }
+                  }}
+                  childrenClassName="lg:ml-0">
+                  <div className="border-subtle flex flex-col gap-6 border-x p-6">
+                    <Controller
+                      name="brandColor"
+                      control={brandColorsFormMethods.control}
+                      defaultValue={DEFAULT_BRAND_COLOURS.light}
+                      render={() => (
+                        <div>
+                          <p className="text-default mb-2 block text-sm font-medium">
+                            {t("light_brand_color")}
+                          </p>
+                          <ColorPicker
+                            defaultValue={DEFAULT_BRAND_COLOURS.light}
+                            resetDefaultValue={DEFAULT_LIGHT_BRAND_COLOR}
+                            onChange={(value) => {
+                              if (checkWCAGContrastColor("#ffffff", value)) {
+                                setLightModeError(false);
+                              } else {
+                                setLightModeError(true);
+                              }
+                              brandColorsFormMethods.setValue("brandColor", value, { shouldDirty: true });
+                            }}
+                          />
+                          {lightModeError ? (
+                            <div className="mt-4">
+                              <Alert severity="warning" message={t("light_theme_contrast_error")} />
+                            </div>
+                          ) : null}
+                        </div>
+                      )}
+                    />
+
+                    <Controller
+                      name="darkBrandColor"
+                      control={brandColorsFormMethods.control}
+                      defaultValue={DEFAULT_BRAND_COLOURS.dark}
+                      render={() => (
+                        <div className="mt-6 sm:mt-0">
+                          <p className="text-default mb-2 block text-sm font-medium">
+                            {t("dark_brand_color")}
+                          </p>
+                          <ColorPicker
+                            defaultValue={DEFAULT_BRAND_COLOURS.dark}
+                            resetDefaultValue={DEFAULT_DARK_BRAND_COLOR}
+                            onChange={(value) => {
+                              if (checkWCAGContrastColor("#101010", value)) {
+                                setDarkModeError(false);
+                              } else {
+                                setDarkModeError(true);
+                              }
+                              brandColorsFormMethods.setValue("darkBrandColor", value, { shouldDirty: true });
+                            }}
+                          />
+                          {darkModeError ? (
+                            <div className="mt-4">
+                              <Alert severity="warning" message={t("dark_theme_contrast_error")} />
+                            </div>
+                          ) : null}
+                        </div>
+                      )}
+                    />
+                  </div>
+                  <SectionBottomActions align="end">
+                    <Button
+                      loading={mutation.isPending}
+                      disabled={isBrandColorsFormSubmitting || !isBrandColorsFormDirty}
+                      color="primary"
+                      type="submit">
+                      {t("update")}
+                    </Button>
+                  </SectionBottomActions>
+                </SettingsToggle>
+              </div>
+            </Form>
+
+            {/* TODO future PR to preview brandColors */}
+            {/* <Button
         color="secondary"
         EndIcon="external-link"
         className="mt-6"
@@ -325,19 +387,20 @@ const AppearanceView = ({
         Preview
       </Button> */}
 
-          <SettingsToggle
-            toggleSwitchAtTheEnd={true}
-            title={t("disable_cal_branding", { appName: APP_NAME })}
-            disabled={!hasPaidPlan || mutation?.isPending}
-            description={t("removes_cal_branding", { appName: APP_NAME })}
-            checked={hasPaidPlan ? hideBrandingValue : false}
-            Badge={undefined}
-            onCheckedChange={(checked) => {
-              setHideBrandingValue(checked);
-              mutation.mutate({ hideBranding: checked });
-            }}
-            switchContainerClassName="mt-6"
-          />
+            <SettingsToggle
+              toggleSwitchAtTheEnd={true}
+              title={t("disable_cal_branding", { appName: APP_NAME })}
+              disabled={!hasPaidPlan || mutation?.isPending}
+              description={t("removes_cal_branding", { appName: APP_NAME })}
+              checked={hasPaidPlan ? hideBrandingValue : false}
+              Badge={undefined}
+              onCheckedChange={(checked) => {
+                setHideBrandingValue(checked);
+                mutation.mutate({ hideBranding: checked });
+              }}
+              switchContainerClassName="mt-6"
+            />
+          </details>
         </>
       )}
     </SettingsHeader>
