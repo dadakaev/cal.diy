@@ -13,60 +13,18 @@ export const MORE_SEPARATOR_NAME = "more";
 
 const getNavigationItems = (): NavigationItemType[] => [
   {
-    name: "event_types_page_title",
-    href: "/event-types",
-    icon: "link",
-  },
-  {
     name: "bookings",
     href: "/bookings/upcoming",
     icon: "calendar",
     badge: <UnconfirmedBookingBadge />,
     isCurrent: ({ pathname }) => pathname?.startsWith("/bookings") ?? false,
   },
-  {
-    name: "customer_directory",
-    href: "/customers",
-    icon: "users",
-    moreOnMobile: true,
-  },
-  {
-    name: "availability",
-    href: "/availability",
-    icon: "clock",
-  },
-  {
-    name: "apps",
-    href: "/apps",
-    icon: "grid-3x3",
-    moreOnMobile: true,
-    isCurrent: ({ pathname: path, item }) => {
-      // During Server rendering path is /v2/apps but on client it becomes /apps(weird..)
-      return path?.startsWith(item.href) ?? false;
-    },
-    child: [
-      {
-        name: "app_store",
-        href: "/apps",
-        isCurrent: ({ pathname: path, item }) => {
-          // During Server rendering path is /v2/apps but on client it becomes /apps(weird..)
-          return (path?.startsWith(item.href) ?? false) && !(path?.includes("/installed") ?? false);
-        },
-      },
-      {
-        name: "installed_apps",
-        href: "/apps/installed/calendar",
-        isCurrent: ({ pathname: path }) =>
-          (path?.startsWith("/apps/installed/") ?? false) ||
-          (path?.startsWith("/v2/apps/installed/") ?? false),
-      },
-    ],
-  },
-  {
-    name: MORE_SEPARATOR_NAME,
-    href: "/more",
-    icon: "ellipsis",
-  },
+  { name: "customer_directory", href: "/customers", icon: "users" },
+  { name: "ux_setup_home", href: "/studio", icon: "grid-3x3" },
+  { name: "event_types_page_title", href: "/event-types", icon: "link", moreOnMobile: true },
+  { name: "availability", href: "/availability", icon: "clock", moreOnMobile: true },
+  { name: "ux_my_page", href: "/studio/page", icon: "link", moreOnMobile: true },
+  { name: MORE_SEPARATOR_NAME, href: "/more", icon: "ellipsis" },
 ];
 
 const useNavigationItems = () => {

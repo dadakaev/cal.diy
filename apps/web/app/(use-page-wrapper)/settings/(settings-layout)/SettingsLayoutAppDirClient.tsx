@@ -81,6 +81,7 @@ const getTabs = (
           href: "/settings/my-account/payments",
           trackingMetadata: { section: "my_account", page: "payments" },
         },
+        { name: "apps", href: "/apps", trackingMetadata: { section: "my_account", page: "apps" } },
         // TODO
         // { name: "referrals", href: "/settings/my-account/referrals" },
       ],
@@ -386,7 +387,7 @@ const useTabs = ({
 const BackButtonInSidebar = ({ name }: { name: string }) => {
   return (
     <Link
-      href="/event-types"
+      href="/studio"
       className="group my-6 todesktop:mt-10 flex h-6 max-h-6 w-full flex-row items-center rounded-md px-3 py-2 font-medium text-emphasis text-sm leading-4 transition hover:bg-subtle group-hover:text-default [&[aria-current='page']]:bg-emphasis [&[aria-current='page']]:text-emphasis"
       data-testid={`vertical-tab-${name}`}>
       <ArrowLeftIcon className="h-4 w-4 stroke-[2px] md:mt-0 ltr:mr-[10px] rtl:ml-[10px] rtl:rotate-180" />
@@ -413,6 +414,9 @@ const SettingsSidebarContainer = ({
   permissions,
 }: SettingsSidebarContainerProps) => {
   const { t } = useLocale();
+  const path = usePathname();
+  const [advanced, setAdvanced] = useState(false);
+  const onDeveloperPage = path?.startsWith("/settings/developer");
 
   const tabsWithPermissions = useTabs({
     isDelegationCredentialEnabled: false,
@@ -432,61 +436,72 @@ const SettingsSidebarContainer = ({
       )}
       aria-label={t("settings_navigation")}>
       <BackButtonInSidebar name={t("back")} />
-      {tabsWithPermissions.map((tab) => {
-        return (
-          <React.Fragment key={tab.href}>
-            <div className={`${!tab.children?.length ? "mb-3!" : ""}`}>
-              <div className="group flex h-7 w-full flex-row items-center rounded-md px-2 font-medium text-default text-sm leading-none [&[aria-current='page']]:bg-emphasis [&[aria-current='page']]:text-emphasis">
-                {tab?.icon && (
-                  <Icon
-                    name={tab.icon}
-                    className="h-[16px] w-[16px] stroke-[2px] text-subtle md:mt-0 ltr:mr-3 rtl:ml-3"
-                  />
-                )}
-                {}
-                {!tab.icon && tab?.avatar && (
-                  <Image
-                    width={16}
-                    height={16}
-                    className="rounded-full ltr:mr-3 rtl:ml-3"
-                    src={tab?.avatar}
-                    alt="Organization Logo"
-                  />
-                )}
-                <Skeleton
-                  title={tab.name}
-                  as="p"
-                  className="truncate font-medium text-sm text-subtle leading-5"
-                  loadingClassName="ms-3">
-                  {t(tab.name)}
-                </Skeleton>
-              </div>
-            </div>
-            <div className="flex flex-col space-y-1">
-              {tab.children?.map((child, index) => (
-                <div key={child.href} className="flex items-start gap-2">
-                  <VerticalTabItem
-                    name={t(child.name)}
-                    isExternalLink={child.isExternalLink}
-                    href={child.href || "/"}
-                    trackingMetadata={child.trackingMetadata}
-                    textClassNames="text-emphasis font-medium text-sm"
-                    className={`h-auto min-h-7 w-fit px-2! py-1! ${
-                      tab.children && index === tab.children?.length - 1 && "mb-3!"
-                    }`}
-                    disableChevron
-                  />
-                  {child.isBadged && (
-                    <Badge variant="blue" className="mt-0.5 text-xs">
-                      New
-                    </Badge>
+      {tabsWithPermissions
+        .filter((tab) => advanced || onDeveloperPage || !tab.href.startsWith("/settings/developer"))
+        .map((tab) => {
+          return (
+            <React.Fragment key={tab.href}>
+              <div className={`${!tab.children?.length ? "mb-3!" : ""}`}>
+                <div className="group flex h-7 w-full flex-row items-center rounded-md px-2 font-medium text-default text-sm leading-none [&[aria-current='page']]:bg-emphasis [&[aria-current='page']]:text-emphasis">
+                  {tab?.icon && (
+                    <Icon
+                      name={tab.icon}
+                      className="h-[16px] w-[16px] stroke-[2px] text-subtle md:mt-0 ltr:mr-3 rtl:ml-3"
+                    />
                   )}
+                  {}
+                  {!tab.icon && tab?.avatar && (
+                    <Image
+                      width={16}
+                      height={16}
+                      className="rounded-full ltr:mr-3 rtl:ml-3"
+                      src={tab?.avatar}
+                      alt="Organization Logo"
+                    />
+                  )}
+                  <Skeleton
+                    title={tab.name}
+                    as="p"
+                    className="truncate font-medium text-sm text-subtle leading-5"
+                    loadingClassName="ms-3">
+                    {t(tab.name)}
+                  </Skeleton>
                 </div>
-              ))}
-            </div>
-          </React.Fragment>
-        );
-      })}
+              </div>
+              <div className="flex flex-col space-y-1">
+                {tab.children?.map((child, index) => (
+                  <div key={child.href} className="flex items-start gap-2">
+                    <VerticalTabItem
+                      name={t(child.name)}
+                      isExternalLink={child.isExternalLink}
+                      href={child.href || "/"}
+                      trackingMetadata={child.trackingMetadata}
+                      textClassNames="text-emphasis font-medium text-sm"
+                      className={`h-auto min-h-7 w-fit px-2! py-1! ${
+                        tab.children && index === tab.children?.length - 1 && "mb-3!"
+                      }`}
+                      disableChevron
+                    />
+                    {child.isBadged && (
+                      <Badge variant="blue" className="mt-0.5 text-xs">
+                        New
+                      </Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </React.Fragment>
+          );
+        })}
+      {!onDeveloperPage && (
+        <Button
+          color="minimal"
+          className="mx-2 mt-3"
+          aria-expanded={advanced}
+          onClick={() => setAdvanced((value) => !value)}>
+          {t("ux_more_settings")}
+        </Button>
+      )}
     </nav>
   );
 };

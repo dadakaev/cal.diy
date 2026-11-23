@@ -1,5 +1,6 @@
 import { getServerSession } from "@calcom/features/auth/lib/getServerSession";
 import { getScheduleListItemData } from "@calcom/lib/schedules/transformers/getScheduleListItemData";
+import prisma from "@calcom/prisma";
 import { availabilityRouter } from "@calcom/trpc/server/routers/viewer/availability/_router";
 import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { createRouterCaller, getTRPCContext } from "app/_trpc/context";
@@ -43,6 +44,19 @@ const Page = async ({ searchParams: _searchParams }: PageProps) => {
     return redirect("/auth/login");
   }
 
+  if (searchParams.advanced !== "1") {
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { defaultScheduleId: true },
+    });
+    if (user?.defaultScheduleId) {
+      const owned = await prisma.schedule.findFirst({
+        where: { id: user.defaultScheduleId, userId: session.user.id },
+        select: { id: true },
+      });
+      if (owned) redirect(`/availability/${owned.id}`);
+    }
+  }
   const cachedAvailabilities = await getCachedAvailabilities(_headers, _cookies);
 
   // Transform the data to ensure startTime, endTime, and date are Date objects
