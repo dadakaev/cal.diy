@@ -1,4 +1,5 @@
-const unicodeBookingSegment = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,99}$/u;
+// biome-ignore lint/complexity/useRegexLiterals: The ES5 TypeScript target rejects a Unicode-flagged literal; supported runtimes can use the constructor.
+const unicodeBookingSegment = new RegExp("^[\\p{L}\\p{N}][\\p{L}\\p{N}._-]{0,99}$", "u");
 const privateRoots = new Set([
   "pricing",
   "online-terminbuchung-kosmetikstudio",
