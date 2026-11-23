@@ -8,7 +8,7 @@ import hasKeyInMetadata from "@calcom/lib/hasKeyInMetadata";
 import { HttpError } from "@calcom/lib/http-error";
 import logger from "@calcom/lib/logger";
 import { uploadAvatar } from "@calcom/lib/server/avatar";
-import { uploadLandingImage } from "@calcom/lib/server/landingImage";
+import { uploadLandingImage, uploadLandingSectionImage } from "@calcom/lib/server/landingImage";
 import { resizeBase64Image } from "@calcom/lib/server/resizeBase64Image";
 import slugify from "@calcom/lib/slugify";
 import { validateBookerLayouts } from "@calcom/lib/validateBookerLayouts";
@@ -45,11 +45,27 @@ export const updateProfileHandler = async ({ ctx, input }: UpdateProfileOptions)
   const { user } = ctx;
   const billingService = await getBillingProviderService();
   const userMetadata = handleUserMetadata({ ctx, input });
-  if (input.metadata?.landingPage?.coverImage.startsWith("data:")) {
+  if (input.metadata?.landingPage) {
+    const page = input.metadata.landingPage;
+    const bytes = [page.coverImage, ...page.sections.map((section) => section.image)]
+      .filter((image) => image.startsWith("data:"))
+      .reduce((total, image) => total + image.length, 0);
+    if (bytes > 2_800_000)
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Landing page images are too large" });
     try {
       userMetadata.landingPage = {
-        ...input.metadata.landingPage,
-        coverImage: await uploadLandingImage(user.id, input.metadata.landingPage.coverImage),
+        ...page,
+        coverImage: page.coverImage.startsWith("data:")
+          ? await uploadLandingImage(user.id, page.coverImage)
+          : page.coverImage,
+        sections: await Promise.all(
+          page.sections.map(async (section) => ({
+            ...section,
+            image: section.image.startsWith("data:")
+              ? await uploadLandingSectionImage(user.id, section.image)
+              : section.image,
+          }))
+        ),
       };
     } catch {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid landing page image" });

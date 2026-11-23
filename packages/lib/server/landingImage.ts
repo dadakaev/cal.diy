@@ -22,3 +22,19 @@ export async function uploadLandingImage(userId: number, image: string) {
   });
   return `/api/avatar/${objectKey}.png`;
 }
+
+export async function uploadLandingSectionImage(userId: number, image: string) {
+  const buffer = Buffer.from(image.slice(image.indexOf(",") + 1), "base64");
+  if (buffer.length > 2_000_000) throw new Error("Image too large");
+  const normalized = await sharp(buffer, { limitInputPixels: 25000000 })
+    .rotate()
+    .resize(1024, 1024, { fit: "inside", withoutEnlargement: true })
+    .png()
+    .toBuffer();
+  if (normalized.length > 2_000_000) throw new Error("Image too large");
+  const asset = await prisma.studioPageAsset.create({
+    data: { userId, data: normalized.toString("base64") },
+    select: { id: true },
+  });
+  return `/api/studio-page-images/${asset.id}.png`;
+}

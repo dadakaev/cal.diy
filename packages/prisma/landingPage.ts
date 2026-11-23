@@ -16,7 +16,7 @@ const httpsUrl = z
 export const landingImageSchema = z.union([
   z.literal(""),
   httpsUrl,
-  z.string().regex(/^\/api\/avatar\/[a-f0-9-]{36}\.png$/),
+  z.string().regex(/^\/api\/(?:avatar|studio-page-images)\/[a-f0-9-]{36}\.png$/),
   z
     .string()
     .max(2800000)
@@ -29,7 +29,7 @@ export const landingSectionSchema = z
     type: z.enum(["link", "text", "booking"]),
     title: z.string().trim().min(1).max(100),
     description: z.string().trim().max(1500),
-    image: z.union([z.literal(""), httpsUrl]),
+    image: landingImageSchema,
     url: z.union([z.literal(""), httpsUrl]),
     buttonLabel: z.string().trim().max(40),
     priceLabel: z.string().trim().max(40),
@@ -83,7 +83,9 @@ export function publicLandingPage(metadata: unknown): LandingPage | null {
   // Uploaded bytes belong in image storage, never in public page props.
   return {
     ...page,
-    sections: page.sections.filter((section) => section.enabled),
+    sections: page.sections
+      .filter((section) => section.enabled)
+      .map((section) => ({ ...section, image: section.image.startsWith("data:") ? "" : section.image })),
     coverImage: page.coverImage.startsWith("data:") ? "" : page.coverImage,
   };
 }

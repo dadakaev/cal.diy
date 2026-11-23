@@ -399,6 +399,7 @@ model TravelSchedule {
 
 // It holds Personal Profiles of a User plus it has email, password and other core things..
 model User {
+  studioPageAssets StudioPageAsset[]
   studioProGrant StudioProGrant?
   studioCustomerProfiles StudioCustomerProfile[]
   fixmitPasses        FixmitPass[]
@@ -2957,4 +2958,14 @@ model StudioProGrant {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   grantedAt DateTime @default(now()) @db.Timestamp(3)
   reason    String
+}
+
+model StudioPageAsset {
+  id        String   @id @default(uuid())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
