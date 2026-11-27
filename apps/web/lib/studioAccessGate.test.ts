@@ -31,6 +31,28 @@ beforeEach(() => {
 });
 
 describe("studio access boundary", () => {
+  it("delegates only exact Amina methods to bearer-authenticated handlers", async () => {
+    for (const [path, method] of [
+      ["availability", "GET"],
+      ["availability", "PATCH"],
+      ["manual-bookings", "GET"],
+      ["manual-bookings", "POST"],
+    ]) {
+      expect(
+        await studioAccessGate(new NextRequest(`https://test.local/api/amina/${path}`, { method }))
+      ).toBeNull();
+    }
+    for (const [path, method] of [
+      ["availability", "POST"],
+      ["manual-bookings", "PATCH"],
+      ["manual-bookings/private", "GET"],
+    ]) {
+      expect(
+        (await studioAccessGate(new NextRequest(`https://test.local/api/amina/${path}`, { method })))?.status
+      ).toBe(401);
+    }
+  });
+
   it.each([
     "/pricing",
     "/online-terminbuchung-kosmetikstudio",
