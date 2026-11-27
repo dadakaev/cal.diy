@@ -536,6 +536,7 @@ async function handler(
   if (rawBookingData.metadata) {
     delete rawBookingData.metadata.studioManualPayment;
     delete rawBookingData.metadata.studioPaymentMode;
+    if (input.aminaManagedConfirmation !== true) delete rawBookingData.metadata.aminaRequestId;
   }
 
   // Early validation: Check reschedule restrictions if rescheduling
@@ -584,7 +585,8 @@ async function handler(
     ...reqBody
   } = bookingData;
 
-  const noEmail = manualStudioPayment ? false : requestedNoEmail;
+  const noEmail =
+    input.aminaManagedConfirmation === true ? true : manualStudioPayment ? false : requestedNoEmail;
 
   let troubleshooterData = buildTroubleshooterData({
     eventType,
@@ -684,8 +686,16 @@ async function handler(
     reqBody.metadata = {
       ...reqBody.metadata,
       studioManualPayment: JSON.stringify({
-        total: paymentAppData.price,
-        currency: paymentAppData.currency,
+        total: paymentAppData.enabled
+          ? paymentAppData.price
+          : eventType.metadata?.serviceDisplayPrice?.enabled
+            ? eventType.metadata.serviceDisplayPrice.amountMinor
+            : 0,
+        currency: paymentAppData.enabled
+          ? paymentAppData.currency
+          : eventType.metadata?.serviceDisplayPrice?.enabled
+            ? eventType.metadata.serviceDisplayPrice.currency
+            : eventType.currency,
         paid: 0,
         actorId: userId,
         method: "studio",
