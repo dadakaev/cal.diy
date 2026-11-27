@@ -7,6 +7,7 @@ import type { CreationSource } from "@calcom/prisma/enums";
 import { BookingStatus } from "@calcom/prisma/enums";
 import type { CalendarEvent } from "@calcom/types/Calendar";
 import type short from "short-uuid";
+import { prepareAminaPayments } from "../aminaManagementPayments";
 import type { TgetBookingDataSchema } from "../getBookingDataSchema";
 import type { AwaitedBookingData, EventTypeId } from "./getBookingData";
 import type { NewBookingEventType } from "./getEventTypesFromDB";
@@ -136,15 +137,37 @@ async function saveBooking(
     });
   }
 
-  return prisma.$transaction(async (tx) => {
-    if (originalBookingUpdateDataForCancellation) {
-      await tx.booking.update(originalBookingUpdateDataForCancellation);
-    }
+  return prisma.$transaction(
+    async (tx) => {
+      if (originalRescheduledBooking) {
+        const state = await prepareAminaPayments(
+          tx,
+          originalRescheduledBooking.id,
+          organizerUser.id,
+          "reschedule"
+        );
+        if (state) {
+          createBookingObj.data.payment = { connect: state.payments };
+          createBookingObj.data.paid = state.paid;
+          if (state.manual) {
+            const m = createBookingObj.data.metadata;
+            createBookingObj.data.metadata = {
+              ...(m && typeof m === "object" && !Array.isArray(m) ? m : {}),
+              studioManualPayment: state.manual,
+            };
+          }
+        }
+      }
+      if (originalBookingUpdateDataForCancellation) {
+        await tx.booking.update(originalBookingUpdateDataForCancellation);
+      }
 
-    const booking = await tx.booking.create(createBookingObj);
+      const booking = await tx.booking.create(createBookingObj);
 
-    return { ...booking, userUuid: booking.user?.uuid ?? null };
-  });
+      return { ...booking, userUuid: booking.user?.uuid ?? null };
+    },
+    { timeout: 60000, maxWait: 10000 }
+  );
 }
 
 function getEventTypeRel(eventTypeId: EventTypeId) {

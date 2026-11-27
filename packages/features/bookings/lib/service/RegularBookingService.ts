@@ -82,6 +82,7 @@ import type { EventResult, PartialReference } from "@calcom/types/EventManager";
 import short, { uuid } from "short-uuid";
 import { v5 as uuidv5 } from "uuid";
 import type { BookingRepository } from "../../repositories/BookingRepository";
+import { aminaManualForReschedule } from "../aminaManagementPayments";
 import { BookingActionMap, type BookingActionType, BookingEmailSmsHandler } from "../BookingEmailSmsHandler";
 import { getAllCredentialsIncludeServiceAccountKey } from "../getAllCredentialsForUsersOnEvent/getAllCredentials";
 import { refreshCredentials } from "../getAllCredentialsForUsersOnEvent/refreshCredentials";
@@ -682,6 +683,14 @@ async function handler(
     metadata: eventTypeMetaDataSchemaWithTypedApps.parse(eventType.metadata),
   });
 
+  if (rescheduleUid) {
+    const stored = await aminaManualForReschedule(rescheduleUid, eventType.userId);
+    if (stored) {
+      reqBody.metadata = { ...reqBody.metadata, studioManualPayment: stored };
+      paymentAppData.price = 0;
+      paymentAppData.enabled = false;
+    }
+  }
   if (manualStudioPayment) {
     reqBody.metadata = {
       ...reqBody.metadata,

@@ -125,6 +125,13 @@ export async function bookingBalance(uid: string, userId: number, action?: "link
             },
           });
         }
+        const previous =
+          balance.data && typeof balance.data === "object" && !Array.isArray(balance.data)
+            ? balance.data
+            : {};
+        const generation = previous.balanceIntentVersion;
+        if (generation !== undefined && !z.string().uuid().safeParse(generation).success)
+          throw new ErrorWithCode(ErrorCode.BadRequest, "Invalid payment generation");
         const data = {
           ...credentials,
           kind: "balance",
@@ -180,7 +187,10 @@ export async function bookingBalance(uid: string, userId: number, action?: "link
                 paymentKind: "balance",
               },
             },
-            { stripeAccount: credentials.stripeAccount, idempotencyKey: `booking-balance-${deposit.uid}` }
+            {
+              stripeAccount: credentials.stripeAccount,
+              idempotencyKey: `booking-balance-${deposit.uid}${generation ? "-" + generation : ""}`,
+            }
           );
           if (intent.status === "canceled")
             throw new ErrorWithCode(ErrorCode.BadRequest, "Payment link expired");
