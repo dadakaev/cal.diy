@@ -126,6 +126,7 @@ export async function studioAccessGate(req: NextRequest) {
   // Nur diese lesenden Integrationsrouten prüfen ihren API-Zugang selbst.
   if (req.method === "GET" && ["/api/amina/services", "/api/amina/bookings"].includes(path)) return null;
   if (["GET", "PATCH"].includes(req.method) && path === "/api/amina/availability") return null;
+  if (["GET", "PATCH"].includes(req.method) && path === "/api/amina/management") return null;
   if (["GET", "POST"].includes(req.method) && path === "/api/amina/manual-bookings") return null;
   if (["GET", "HEAD"].includes(req.method) && path === "/auth/forgot-password") {
     return NextResponse.redirect(new URL("/recover", req.url));

@@ -35,6 +35,8 @@ describe("studio access boundary", () => {
     for (const [path, method] of [
       ["availability", "GET"],
       ["availability", "PATCH"],
+      ["management", "GET"],
+      ["management", "PATCH"],
       ["manual-bookings", "GET"],
       ["manual-bookings", "POST"],
     ]) {
@@ -44,6 +46,8 @@ describe("studio access boundary", () => {
     }
     for (const [path, method] of [
       ["availability", "POST"],
+      ["management", "POST"],
+      ["management", "DELETE"],
       ["manual-bookings", "PATCH"],
       ["manual-bookings/private", "GET"],
     ]) {
