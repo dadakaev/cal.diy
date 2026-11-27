@@ -14,7 +14,7 @@ vi.mock("@calcom/prisma", () => ({
   default: {
     $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
       callback({
-        booking: { findFirst: m.booking },
+        booking: { findFirst: m.booking, findUniqueOrThrow: m.booking, update: m.update },
         payment: { findMany: m.payments, create: m.create, update: m.update },
         $executeRaw: m.lock,
       }),
@@ -175,5 +175,48 @@ describe("studio settlement without online credentials", () => {
     expect(await bookingBalance("booking", 42, "studio")).toMatchObject({ remaining: 0 });
     expect(m.retrieve).not.toHaveBeenCalled();
     expect(m.intent).not.toHaveBeenCalled();
+  });
+});
+
+describe("manual pay-at-studio balance", () => {
+  const snapshot = { total: 10000, paid: 0, currency: "eur", actorId: 42, method: "studio" };
+  it("keeps the full amount open without creating a Stripe payment", async () => {
+    m.booking.mockResolvedValue({
+      id: 7,
+      status: "ACCEPTED",
+      metadata: { studioManualPayment: JSON.stringify(snapshot) },
+    });
+    expect(await bookingBalance("manual", 42)).toMatchObject({
+      total: 10000,
+      paid: 0,
+      remaining: 10000,
+      link: null,
+    });
+    expect(m.payments).not.toHaveBeenCalled();
+    expect(m.intent).not.toHaveBeenCalled();
+  });
+  it("records payment at the studio", async () => {
+    m.booking.mockResolvedValue({
+      id: 7,
+      status: "ACCEPTED",
+      metadata: { studioManualPayment: JSON.stringify(snapshot) },
+    });
+    expect(await bookingBalance("manual", 42, "studio")).toMatchObject({
+      paid: 10000,
+      remaining: 0,
+      studio: true,
+    });
+    expect(m.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ paid: true }) })
+    );
+  });
+  it("does not issue an online link or settle cancelled bookings", async () => {
+    m.booking.mockResolvedValue({
+      id: 7,
+      status: "CANCELLED",
+      metadata: { studioManualPayment: JSON.stringify(snapshot) },
+    });
+    await expect(bookingBalance("manual", 42, "studio")).rejects.toThrow();
+    await expect(bookingBalance("manual", 42, "link")).rejects.toThrow();
   });
 });

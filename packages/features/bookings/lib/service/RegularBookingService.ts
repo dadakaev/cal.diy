@@ -110,6 +110,7 @@ import { validateBookingTimeIsNotOutOfBounds } from "../handleNewBooking/validat
 import { validateEventLength } from "../handleNewBooking/validateEventLength";
 import handleSeats from "../handleSeats/handleSeats";
 import type { IBookingService } from "../interfaces/IBookingService";
+import { authorizeManualStudioPayment } from "../manualStudioPayment";
 import type { BookingEventHandlerService } from "../onBookingEvents/BookingEventHandlerService";
 import type { BookingRescheduledPayload } from "../onBookingEvents/types";
 import { isWithinMinimumRescheduleNotice } from "../reschedule/isWithinMinimumRescheduleNotice";
@@ -525,6 +526,18 @@ async function handler(
     eventTypeSlug: rawBookingData.eventTypeSlug,
   });
 
+  const manualStudioPayment = await authorizeManualStudioPayment(
+    rawBookingData.metadata?.studioPaymentMode,
+    userId,
+    eventType.userId,
+    rawBookingData.rescheduleUid
+  );
+  // Client metadata cannot forge the server's accounting snapshot.
+  if (rawBookingData.metadata) {
+    delete rawBookingData.metadata.studioManualPayment;
+    delete rawBookingData.metadata.studioPaymentMode;
+  }
+
   // Early validation: Check reschedule restrictions if rescheduling
   await validateRescheduleRestrictions({
     rescheduleUid: rawBookingData.rescheduleUid,
@@ -550,7 +563,7 @@ async function handler(
 
   const {
     recurringCount,
-    noEmail,
+    noEmail: requestedNoEmail,
     eventTypeId,
     eventTypeSlug,
     hasHashedBookingLink,
@@ -570,6 +583,8 @@ async function handler(
     _isDryRun: isDryRun = false,
     ...reqBody
   } = bookingData;
+
+  const noEmail = manualStudioPayment ? false : requestedNoEmail;
 
   let troubleshooterData = buildTroubleshooterData({
     eventType,
@@ -664,6 +679,33 @@ async function handler(
     ...eventType,
     metadata: eventTypeMetaDataSchemaWithTypedApps.parse(eventType.metadata),
   });
+
+  if (manualStudioPayment) {
+    reqBody.metadata = {
+      ...reqBody.metadata,
+      studioManualPayment: JSON.stringify({
+        total: paymentAppData.price,
+        currency: paymentAppData.currency,
+        paid: 0,
+        actorId: userId,
+        method: "studio",
+        createdAt: new Date().toISOString(),
+      }),
+    };
+    paymentAppData.price = 0;
+    paymentAppData.enabled = false;
+    eventType.requiresConfirmation = false;
+    eventType.requiresConfirmationForFreeEmail = false;
+    eventType.metadata = {
+      ...eventType.metadata,
+      requiresConfirmationThreshold: undefined,
+      disableStandardEmails: {
+        ...eventType.metadata?.disableStandardEmails,
+        all: { ...eventType.metadata?.disableStandardEmails?.all, attendee: false },
+        confirmation: { ...eventType.metadata?.disableStandardEmails?.confirmation, attendee: false },
+      },
+    };
+  }
 
   const { userReschedulingIsOwner, isConfirmedByDefault } = await getRequiresConfirmationFlags({
     eventType,

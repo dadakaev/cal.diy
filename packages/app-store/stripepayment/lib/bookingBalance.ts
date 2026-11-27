@@ -3,6 +3,7 @@ import process from "node:process";
 import { ErrorCode } from "@calcom/lib/errorCodes";
 import { ErrorWithCode } from "@calcom/lib/errors";
 import prisma from "@calcom/prisma";
+import { z } from "zod";
 import { bookingClient, bookingLiveMode } from "./bookingClient";
 import { bookingStripeData, verifyBookingIntent } from "./bookingPayment";
 import { balanceSnapshotSchema, depositSnapshotSchema } from "./deposit";
@@ -19,6 +20,47 @@ export async function bookingBalance(uid: string, userId: number, action?: "link
       if (!booking) throw new ErrorWithCode(ErrorCode.NotFound);
       // A booking lock serializes link creation, manual settlement, and balance webhooks.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(73125, ${booking.id})`;
+      const fresh = await tx.booking.findUniqueOrThrow({
+        where: { id: booking.id },
+        select: { metadata: true, status: true },
+      });
+      const meta =
+        fresh.metadata && typeof fresh.metadata === "object" && !Array.isArray(fresh.metadata)
+          ? fresh.metadata
+          : {};
+      if (typeof meta.studioManualPayment === "string") {
+        const snapshot = z
+          .object({
+            total: z.number().int().nonnegative(),
+            paid: z.number().int().nonnegative(),
+            currency: z.string(),
+            actorId: z.number(),
+            method: z.literal("studio"),
+          })
+          .parse(JSON.parse(meta.studioManualPayment));
+        if (snapshot.actorId !== userId || snapshot.paid > snapshot.total)
+          throw new ErrorWithCode(ErrorCode.Forbidden);
+        if (action === "link") throw new ErrorWithCode(ErrorCode.BadRequest, "Payment is due at the studio");
+        if (action === "studio") {
+          if (fresh.status !== "ACCEPTED")
+            throw new ErrorWithCode(ErrorCode.BadRequest, "Booking is not active");
+          snapshot.paid = snapshot.total;
+          await tx.booking.update({
+            where: { id: booking.id },
+            data: { paid: true, metadata: { ...meta, studioManualPayment: JSON.stringify(snapshot) } },
+          });
+        }
+        return {
+          total: snapshot.total,
+          paid: snapshot.paid,
+          remaining: snapshot.total - snapshot.paid,
+          currency: snapshot.currency,
+          depositPaid: false,
+          actionable: fresh.status === "ACCEPTED" && snapshot.paid < snapshot.total,
+          link: null,
+          studio: snapshot.paid === snapshot.total,
+        };
+      }
       const payments = await tx.payment.findMany({
         where: { bookingId: booking.id, appId: "stripe" },
         select: {
