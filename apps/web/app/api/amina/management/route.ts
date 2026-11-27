@@ -4,12 +4,13 @@ import handleCancelBooking from "@calcom/features/bookings/lib/handleCancelBooki
 import prisma from "@calcom/prisma";
 import { AminaError, aminaAuth } from "@lib/aminaAuth";
 import { aminaBookingDetail } from "@lib/aminaManagement";
+import { aminaReschedule, aminaRescheduleSlots } from "@lib/aminaReschedule";
 import { readStudioAccountBody } from "@lib/studioAccountRequest";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 export const dynamic = "force-dynamic";
-const bodySchema = z
+const cancelSchema = z
   .object({
     action: z.literal("cancel"),
     revision: z.string().regex(/^[a-f0-9]{64}$/),
@@ -17,6 +18,18 @@ const bodySchema = z
     confirmed: z.literal(true),
   })
   .strict();
+const bodySchema = z.discriminatedUnion("action", [
+  cancelSchema,
+  z
+    .object({
+      action: z.literal("reschedule"),
+      revision: z.string().regex(/^[a-f0-9]{64}$/),
+      start: z.string().datetime(),
+      reason: z.string().trim().min(3).max(500),
+      confirmed: z.literal(true),
+    })
+    .strict(),
+]);
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 async function handle(req: NextRequest, write: boolean) {
@@ -25,22 +38,42 @@ async function handle(req: NextRequest, write: boolean) {
       return reply({ error: "Management not enabled" }, 403);
     const owner = await aminaAuth(req, write);
     const query = z
-      .object({ bookingId: z.coerce.number().int().positive() })
+      .object({ bookingId: z.coerce.number().int().positive(), date: z.string().optional() })
       .strict()
       .parse(Object.fromEntries(req.nextUrl.searchParams));
     const detail = await aminaBookingDetail(query.bookingId, owner.id);
     if (!detail) return reply({ error: "Not found" }, 404);
-    if (!write) return reply(detail);
+    if (!write) {
+      if (query.date) {
+        if (!detail.canReschedule) return reply({ error: "Not available" }, 409);
+        return reply(await aminaRescheduleSlots(owner, detail.id, query.date));
+      }
+      return reply(detail);
+    }
+    if (query.date) return reply({ error: "Invalid query" }, 400);
     const input = bodySchema.parse(await readStudioAccountBody(req));
-    if (input.revision !== detail.revision || !detail.canCancel)
+    if (
+      input.revision !== detail.revision ||
+      !(input.action === "cancel" ? detail.canCancel : detail.canReschedule)
+    )
       return reply({ error: "Version conflict" }, 409);
+    let resultId = detail.id;
     await prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(73166, ${owner.id})`;
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(73125, ${detail.id})`;
+        if (input.action === "cancel")
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(73125, ${detail.id})`;
         const latest = await aminaBookingDetail(detail.id, owner.id, tx);
-        if (!latest?.canCancel || latest.revision !== input.revision)
+        if (
+          !latest ||
+          !(input.action === "cancel" ? latest.canCancel : latest.canReschedule) ||
+          latest.revision !== input.revision
+        )
           throw new AminaError(409, "Version conflict");
+        if (input.action === "reschedule") {
+          resultId = await aminaReschedule(owner, detail.id, input.start, input.reason);
+          return;
+        }
         const prepared = await prepareAminaPayments(tx, detail.id, owner.id, "cancel");
         if (!prepared) throw new AminaError(403, "Not available");
         const result = await handleCancelBooking({
@@ -57,8 +90,8 @@ async function handle(req: NextRequest, write: boolean) {
       },
       { timeout: 60000, maxWait: 10000 }
     );
-    const result = await aminaBookingDetail(detail.id, owner.id);
-    if (!result || result.status !== "CANCELLED")
+    const result = await aminaBookingDetail(resultId, owner.id);
+    if (!result || result.status !== (input.action === "cancel" ? "CANCELLED" : "ACCEPTED"))
       return reply({ error: "Cancellation not confirmed; reload" }, 409);
     return reply(result);
   } catch (e) {

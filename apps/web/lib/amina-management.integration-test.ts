@@ -18,6 +18,7 @@ const m = vi.hoisted(() => ({
   cancel: vi.fn(),
   retrieve: vi.fn(),
   cancelMail: vi.fn(),
+  moveMail: vi.fn(),
 }));
 vi.mock("@calcom/features/auth/lib/studioAccountSecurity", () => ({
   studioAccountRateLimit: async () => true,
@@ -30,7 +31,7 @@ vi.mock("@calcom/features/bookings/lib/payment/processNoShowFeeOnCancellation", 
 }));
 vi.mock("@calcom/emails/email-manager", () => ({
   sendCancelledEmailsAndSMS: m.cancelMail,
-  sendRescheduledEmailsAndSMS: vi.fn(),
+  sendRescheduledEmailsAndSMS: m.moveMail,
   sendScheduledEmailsAndSMS: vi.fn(),
 }));
 vi.mock("@calcom/app-store/stripepayment/lib/bookingClient", () => ({
@@ -363,6 +364,102 @@ describe
         prisma.$transaction((tx) => prepareAminaPayments(tx, b.id, ownerId, "cancel"))
       ).rejects.toThrow("Payment processing");
       expect(m.cancel).not.toHaveBeenCalled();
+    });
+    it("offers slots and reschedules directly through the authenticated Amina endpoint once", async () => {
+      const b = await booking({
+          metadata: {
+            studioManualPayment: JSON.stringify({
+              total: 4900,
+              paid: 0,
+              currency: "eur",
+              actorId: ownerId,
+              method: "studio",
+            }),
+          },
+        }),
+        d = await detail(b.id);
+      const day = new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10);
+      const slotsResponse = await GET(
+        new NextRequest(`https://fixmit.com/api/amina/management?bookingId=${b.id}&date=${day}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      );
+      const options = await slotsResponse.json();
+      expect(slotsResponse.status, JSON.stringify(options)).toBe(200);
+      expect(options.slots.length).toBeGreaterThan(0);
+      const start = options.slots[0].start,
+        mailsBefore = m.moveMail.mock.calls.length;
+      expect(
+        (
+          await PATCH(
+            req(b.id, {
+              action: "reschedule",
+              revision: d.revision,
+              start,
+              reason: "Synthetic move",
+              confirmed: false,
+            })
+          )
+        ).status
+      ).toBe(400);
+      const responses = await Promise.all(
+        [1, 2].map(() =>
+          PATCH(
+            req(b.id, {
+              action: "reschedule",
+              revision: d.revision,
+              start,
+              reason: "Synthetic move",
+              confirmed: true,
+            })
+          )
+        )
+      );
+      expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+      const next = await responses.find((r) => r.status === 200)!.json();
+      expect(next.startTime).toBe(start);
+      expect(next.id).not.toBe(b.id);
+      expect(next.finance.totalCents).toBe(4900);
+      expect(m.moveMail.mock.calls.length - mailsBefore).toBe(1);
+      expect((await detail(b.id)).canReschedule).toBe(false);
+    });
+    it("rejects invalid dates, unavailable times and stale revisions without moving", async () => {
+      const b = await booking(),
+        d = await detail(b.id);
+      const r = await GET(
+        new NextRequest(`https://fixmit.com/api/amina/management?bookingId=${b.id}&date=2026-02-31`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      );
+      expect(r.status).toBe(400);
+      expect(
+        (
+          await PATCH(
+            req(b.id, {
+              action: "reschedule",
+              revision: d.revision,
+              start: "2020-01-01T00:00:00.000Z",
+              reason: "Synthetic move",
+              confirmed: true,
+            })
+          )
+        ).status
+      ).toBe(409);
+      await prisma.booking.update({ where: { id: b.id }, data: { title: "Changed" } });
+      expect(
+        (
+          await PATCH(
+            req(b.id, {
+              action: "reschedule",
+              revision: d.revision,
+              start: new Date(Date.now() + 20 * 86400000).toISOString(),
+              reason: "Synthetic move",
+              confirmed: true,
+            })
+          )
+        ).status
+      ).toBe(409);
+      expect((await detail(b.id)).status).toBe("ACCEPTED");
     });
     it("preserves manual snapshots and stable invoice identity on native rescheduling", async () => {
       const b = await booking({
