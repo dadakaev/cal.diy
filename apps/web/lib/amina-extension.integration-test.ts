@@ -1,6 +1,10 @@
 // @vitest-environment node
+
 import { createHash, randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import process from "node:process";
+import { serverConfig } from "@calcom/lib/serverConfig";
 import prisma from "@calcom/prisma";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -12,7 +16,14 @@ import { manualBookingResponse, manualServicesResponse, manualSlotsResponse } fr
 const mail = vi.hoisted(() => vi.fn());
 vi.mock("@calcom/emails/templates/attendee-scheduled-email", () => ({
   default: class {
-    sendEmail = mail;
+    constructor(
+      private args0: unknown,
+      private args1: unknown,
+      private args2: unknown
+    ) {}
+    sendEmail(options: unknown) {
+      return mail([this.args0, this.args1, this.args2], options);
+    }
   },
 }));
 vi.mock("@calcom/features/auth/lib/studioAccountSecurity", () => ({
@@ -336,6 +347,81 @@ describe
       expect(repeat.status).toBe(200);
       expect((await repeat.json()).booking.uid).toBe(result.booking.uid);
       expect(mail).toHaveBeenCalledTimes(before + 1);
+    });
+    it("delivers the real confirmation via SMTP for the new Amina route", async () => {
+      const messages: string[] = [];
+      const server = createServer((socket) => {
+        socket.write("220 localhost test SMTP\r\n");
+        let buffer = "",
+          data = false,
+          message = "";
+        socket.on("data", (chunk) => {
+          buffer += chunk.toString();
+          let i;
+          while ((i = buffer.indexOf("\r\n")) >= 0) {
+            const line = buffer.slice(0, i);
+            buffer = buffer.slice(i + 2);
+            if (data) {
+              if (line === ".") {
+                messages.push(message);
+                message = "";
+                data = false;
+                socket.write("250 accepted\r\n");
+              } else message += line + "\r\n";
+            } else if (line.startsWith("EHLO")) socket.write("250 localhost\r\n");
+            else if (line === "DATA") {
+              data = true;
+              socket.write("354 send message\r\n");
+            } else if (line === "QUIT") socket.end("221 bye\r\n");
+            else socket.write("250 OK\r\n");
+          }
+        });
+      });
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("SMTP unavailable");
+      const transport = serverConfig.transport,
+        from = serverConfig.from;
+      serverConfig.transport = { host: "127.0.0.1", port: address.port, secure: false };
+      serverConfig.from = "studio@example.test";
+      try {
+        const actual = await vi.importActual<
+          typeof import("@calcom/emails/templates/attendee-scheduled-email")
+        >("@calcom/emails/templates/attendee-scheduled-email");
+        mail.mockImplementationOnce(async (args: ConstructorParameters<typeof actual.default>) => {
+          const mode = process.env.INTEGRATION_TEST_MODE;
+          process.env.INTEGRATION_TEST_MODE = "false";
+          try {
+            return await new actual.default(...args).sendEmail({ throwOnError: true });
+          } finally {
+            process.env.INTEGRATION_TEST_MODE = mode;
+          }
+        });
+        const previous = start;
+        const slots = await (
+          await GET(request(`manual-bookings?eventTypeId=${eventId}&date=${date}`))
+        ).json();
+        start = slots.slots[0].start;
+        const key = randomUUID(),
+          response = await POST(request("manual-bookings", body(), key));
+        const result = await response.json();
+        expect(response.status, JSON.stringify(result)).toBe(201);
+        expect(result.confirmation.status).toBe("sent");
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toMatch(/^To:.*customer@example.test/m);
+        expect(messages[0]).toContain("STATUS:CONFIRMED");
+        expect(messages[0]).not.toContain("/payment/");
+        expect((await POST(request("manual-bookings", body(), key))).status).toBe(200);
+        expect(messages).toHaveLength(1);
+        mkdirSync("/workspace/work/amina-release", { recursive: true });
+        writeFileSync("/workspace/work/amina-release/confirmation.eml", messages[0]);
+        start = previous;
+      } finally {
+        serverConfig.transport = transport;
+        serverConfig.from = from;
+        mail.mockResolvedValue("SMTP mocked");
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
     });
     it("replays an existing booking even if the service was subsequently hidden", async () => {
       const rows = await prisma.$queryRaw<
