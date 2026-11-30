@@ -81,22 +81,53 @@ export default function StudioHome({
             </div>
             {!registrationEnabled && <p className={styles.note}>{t("home_early")}</p>}
           </div>
-          <figure className={styles.preview} id="preview" aria-label={t("ux_app_example")}>
-            <img
-              src="/fixmit/seo/studio-service-example.png"
-              alt={t("ux_app_example")}
-              width={1179}
-              height={2556}
-              style={{
-                display: "block",
-                width: "min(100%, 300px)",
-                height: "auto",
-                maxHeight: 620,
-                objectFit: "contain",
-                margin: "0 auto",
-              }}
-            />
-            <figcaption>{t("ux_app_example")}</figcaption>
+          <figure className={styles.preview} id="preview" aria-label={t("home_preview")}>
+            <div className={styles.previewTop}>
+              <span className={styles.previewDots} aria-hidden="true">
+                ● ● ●
+              </span>
+              <span>fixmit.com / studio-morgen</span>
+            </div>
+            <div className={styles.booking}>
+              <div className={styles.studio}>
+                <span className={styles.avatar} aria-hidden="true">
+                  m.
+                </span>
+                <p>{t("home_studio")}</p>
+                <h2>{t("home_service")}</h2>
+                <p>{t("home_service_detail")}</p>
+                <div className={styles.studioTag}>{t("home_hair")}</div>
+              </div>
+              <div className={styles.calendar}>
+                <h3>{t("home_choose")}</h3>
+                <div className={styles.month}>
+                  {t("home_demo_month")} <span aria-hidden="true">‹　›</span>
+                </div>
+                <div className={styles.dates} aria-hidden="true">
+                  {t("home_weekdays")
+                    .split(",")
+                    .map((day) => (
+                      <small key={day}>{day}</small>
+                    ))}
+                  <span />
+                  {Array.from({ length: 30 }, (_, i) => (
+                    <span key={i} className={i === 21 ? styles.selected : undefined}>
+                      {i + 1}
+                    </span>
+                  ))}
+                </div>
+                <p className={styles.timesLabel}>{t("home_times")}</p>
+                <div className={styles.times}>
+                  <span>09:00</span>
+                  <span className={styles.selected}>10:30</span>
+                  <span>14:00</span>
+                </div>
+              </div>
+            </div>
+            <div className={styles.selection}>
+              <span aria-hidden="true">✓</span> {t("home_demo_selected")}
+            </div>
+            <figcaption>{t("home_demo_label")}</figcaption>
           </figure>
         </section>
         <section className={styles.industries} aria-label={t("home_nav_studios")}>
